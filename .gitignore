@@ -1,0 +1,7 @@
+# Gehoert nicht zum Spiel
+Images/OPAutoClicker-*.exe
+Images/ACLib/
+
+# Windows
+Thumbs.db
+desktop.ini

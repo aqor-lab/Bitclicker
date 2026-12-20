@@ -1,0 +1,194 @@
+/* =========================================================
+   Umzugsfilm: V3 verkaufen -> erste Garage (umzug.js)
+   Vollbild über dem Spiel. Zwei Maßstäbe, gesetzt von umzug.js:
+   --k passt 1600 x 900 ganz ins Fenster, --c füllt das Fenster.
+   Anfangszustände stehen hier, alle Bewegungen in umzug.js.
+   ========================================================= */
+.film {
+  position: fixed;
+  inset: 0;
+  z-index: 1900;
+  overflow: hidden;
+  outline: none;
+  font-family: var(--sans);
+  color: #f8f5ef;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.film-scene, .film-fill { position: absolute; inset: 0; }
+.film-scene { overflow: hidden; }
+.film-scene.is-off { display: none; }
+.film-scene svg { display: block; overflow: visible; }
+
+.film-stage, .film-world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1600px;
+  height: 900px;
+  margin: -450px 0 0 -800px;
+}
+.film-stage { transform: scale(var(--k)); }
+.film-world { transform: scale(var(--c)); }
+.film-stage > *, .film-world > * { position: absolute; }
+.film-hide { opacity: 0; }
+
+/* Kinobalken */
+.film-bar { position: absolute; left: 0; right: 0; z-index: 20; height: calc(9 * var(--vh)); background: #000; }
+.film-bar.is-top { top: 0; transform: translateY(-100%); }
+.film-bar.is-bottom { bottom: 0; transform: translateY(100%); }
+
+.film-skip {
+  position: absolute;
+  right: 28px;
+  bottom: calc(4.5 * var(--vh) - 16px);
+  z-index: 21;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(20, 20, 24, 0.6);
+  font: 600 0.8rem var(--sans);
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+}
+.film-skip:is(:hover, :focus-visible) { border-color: rgba(255, 255, 255, 0.6); color: #fff; outline: none; }
+
+.film-flash { position: absolute; inset: 0; z-index: 15; background: radial-gradient(circle, #fff 0, #ffe2a6 45%, #f2a93b 100%); pointer-events: none; }
+
+/* ---------- 1 + 2: Abschied und Verkauf ---------- */
+.film-room { background: radial-gradient(ellipse 70% 60% at 50% 46%, #14241d, #070c0a 62%, #020303); }
+.film-floor { left: -1200px; top: 640px; width: 4000px; height: 800px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.1) 12%, rgba(0, 0, 0, 0.75)); }
+.film-cone { left: 250px; top: -190px; width: 1100px; height: 860px; background: linear-gradient(180deg, rgba(255, 240, 205, 0.34), rgba(255, 240, 205, 0.05)); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
+.film-pool { left: 190px; top: 600px; width: 1220px; height: 150px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 236, 195, 0.34), transparent); }
+.film-shadow { left: 400px; top: 625px; width: 800px; height: 60px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.8), transparent); }
+
+.film-switch { left: 440px; top: 290px; width: 720px; transform-origin: 0 0; }
+.film-switch .switch-wrapper { display: block !important; width: 720px; margin: 0; pointer-events: none; }
+.film-switch .switch { animation: none; }
+.film-aura { position: absolute; inset: -60px -80px; border-radius: 80px; background: radial-gradient(closest-side, rgba(52, 211, 153, 0.35), transparent); }
+.film-dark { position: absolute; inset: 0; border-radius: 14px; background: rgba(2, 4, 3, 0.62); }
+
+.film-line { left: 0; width: 1600px; margin: 0; text-align: center; text-wrap: balance; }
+.film-thanks { top: 176px; font-size: 40px; font-weight: 300; letter-spacing: 0.02em; color: #e9f5ee; }
+.film-thanks b { font-weight: 800; }
+.film-stat { top: 690px; }
+.film-stat b { display: block; font: 800 62px/1.1 var(--mono); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 34px rgba(52, 211, 153, 0.55); }
+.film-stat span { font-size: 24px; color: #8fd9b8; }
+
+.film-box-back, .film-box { left: 350px; top: 440px; width: 900px; height: 330px; transform: translateY(620px); }
+.film-dust { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 238, 205, 0.55); }
+.film-gem { left: 800px; top: 440px; width: 34px; height: 31px; margin: -15px 0 0 -17px; }
+.film-key { left: 520px; top: 210px; width: 560px; height: 260px; }
+.film-rays { left: 300px; top: -160px; width: 1000px; height: 1000px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 205, 110, 0.2) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 12%, transparent 92%); mask: radial-gradient(closest-side, #000 12%, transparent 92%); }
+.film-owner { top: 560px; font-size: 25px; color: #ffdf9e; }
+.film-owner b { display: block; margin-bottom: 6px; font-size: 58px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #fff; }
+
+/* ---------- 3: Fahrt in den Morgen ---------- */
+.film-night { background: linear-gradient(180deg, #050816 0, #101736 42%, #2b2a58 66%, #493463 78%); }
+.film-dawn { background: linear-gradient(180deg, #24376a 0, #6d5a92 34%, #d97b7c 56%, #ffb072 70%, #ffdc9c 80%); }
+.film-sun { left: 1010px; top: 330px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(closest-side, #fff7dc 0 29%, rgba(255, 221, 142, 0.75) 31%, rgba(255, 178, 104, 0.28) 56%, transparent); }
+.film-road { left: -1200px; top: 742px; width: 4000px; height: 560px; background: linear-gradient(180deg, #2b2c3b 0, #191a26 5%, #0c0d15 30%); }
+.film-dashes { left: -1200px; top: 812px; width: 4200px; height: 7px; background: repeating-linear-gradient(90deg, #e2cf9a 0 90px, transparent 90px 200px); opacity: 0.6; }
+.film-truck { left: 500px; top: 500px; width: 600px; height: 280px; }
+.film-wheel { position: absolute; top: 190px; width: 84px; height: 84px; }
+.film-beam { position: absolute; left: 576px; top: 130px; width: 640px; height: 170px; background: linear-gradient(90deg, rgba(255, 238, 190, 0.6), rgba(255, 238, 190, 0)); clip-path: polygon(0 17%, 100% 0, 100% 100%, 0 30%); }
+.film-motto { top: 206px; font-size: 46px; font-weight: 300; letter-spacing: 0.02em; color: #fff; text-shadow: 0 2px 22px rgba(10, 10, 40, 0.55); }
+
+/* ---------- 4 + 5: vor der Garage ---------- */
+.film-outside { background-color: #15131c; }
+.film-morning { background: linear-gradient(180deg, #1d2a52 0, #56508a 26%, #b56c80 48%, #f3a06d 66%, #ffcb88 78%); }
+.film-set { position: absolute; transform-origin: 50% 50%; background: #0b0908; }
+.film-set.is-inside { background: none; }
+.film-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 62% 68% at 50% 50%, transparent 55%, rgba(6, 4, 14, 0.72)); pointer-events: none; }
+.film-hole { position: absolute; inset: 0; overflow: hidden; border-radius: 18px; background: #0b0908; }
+.film-door-hole { background: none; }
+.film-hole > .garage { display: block; width: 100%; height: 100%; margin: 0; }
+.film-hole .garage-frame { width: 100% !important; min-width: 0 !important; height: 100%; aspect-ratio: auto; box-shadow: none; cursor: inherit; }
+/* Hinweise des Spiels erst, wenn die Kamera ankommt */
+.film-inside :is(.garage-spot, .garage-spot-outline) { opacity: 0; transition: opacity 0.8s ease; }
+.film-inside.is-game :is(.garage-spot, .garage-spot-outline) { opacity: 1; }
+.film-front { position: absolute; left: -200%; top: -240%; width: 500%; height: 640%; pointer-events: none; }
+.film-front > svg { width: 100%; height: 100%; }
+
+.film-door {
+  position: absolute;
+  inset: 0 0 -1px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 14%, transparent 88%, rgba(0, 0, 0, 0.35)),
+    radial-gradient(ellipse 9% 40% at 17% 22%, rgba(132, 70, 32, 0.4), transparent),
+    radial-gradient(ellipse 6% 30% at 78% 70%, rgba(132, 70, 32, 0.35), transparent),
+    repeating-linear-gradient(180deg, #8b8a86 0, #6c6b6a 5.4%, #4a494b 8.6%, #2b2a2d 9.6%, #9c9a94 10%);
+  touch-action: none;
+}
+.film.is-asking .film-door { cursor: grab; }
+.film.is-asking .film-door.is-held { cursor: grabbing; }
+.film-door::after { content: ""; position: absolute; inset: auto 0 0; height: 4.5%; background: linear-gradient(180deg, #3a3839, #171618); }
+.film-handle { position: absolute; left: 50%; bottom: 7.5%; z-index: 1; width: 13%; height: 5%; border-radius: 99px; background: linear-gradient(180deg, #f5d38c, #9b6a1d); box-shadow: 0 8px 12px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.6); transform: translateX(-50%); }
+.film-handle::after { content: ""; position: absolute; inset: -45% -12%; border: 4px solid rgba(255, 208, 110, 0.9); border-radius: 99px; opacity: 0; }
+.film.is-asking .film-handle::after { animation: film-ask 1.4s ease-out infinite; }
+@keyframes film-ask { from { opacity: 1; transform: scale(0.92); } to { opacity: 0; transform: scale(1.4, 2); } }
+
+.film-gap { position: absolute; left: 1%; right: 1%; bottom: -3%; height: 12%; background: radial-gradient(closest-side, rgba(255, 214, 130, 0.95), transparent); pointer-events: none; }
+.film-spill { position: absolute; left: -45%; top: 100%; width: 190%; height: 105%; background: linear-gradient(180deg, rgba(255, 206, 120, 0.72), rgba(255, 190, 100, 0)); clip-path: polygon(23.7% 0, 76.3% 0, 100% 100%, 0 100%); pointer-events: none; }
+.film-lights { position: absolute; left: -35%; top: -55%; width: 170%; height: 220%; background: radial-gradient(ellipse 30% 34% at 34% 52%, rgba(255, 236, 190, 0.5), transparent), radial-gradient(ellipse 30% 34% at 66% 52%, rgba(255, 236, 190, 0.5), transparent); pointer-events: none; }
+.film-crumb { position: absolute; top: -1%; width: 0.7%; height: 1.4%; border-radius: 50%; background: #b7a68c; pointer-events: none; }
+
+.film-prompt { position: absolute; left: 0; right: 0; bottom: calc(14 * var(--vh)); z-index: 10; margin: 0; text-align: center; font-size: clamp(1.1rem, calc(2.6 * var(--vh)), 1.7rem); font-weight: 600; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8); pointer-events: none; }
+.film-prompt svg { display: block; width: 34px; margin: 0 auto 4px; fill: none; stroke: #ffd27a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; animation: film-up 1.1s ease-in-out infinite alternate; }
+@keyframes film-up { to { transform: translateY(-9px); } }
+
+/* ---------- 6: Titel ---------- */
+.film-veil { position: absolute; inset: 0; z-index: 11; background: radial-gradient(ellipse at 50% 50%, rgba(8, 6, 4, 0.66), rgba(8, 6, 4, 0.9)); pointer-events: none; }
+.film-title { position: absolute; inset: 0; z-index: 12; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.film-title > * { margin: 0; }
+.film-title-main { display: flex; font-size: calc(var(--k) * 168px); font-weight: 900; line-height: 1.1; letter-spacing: 0.03em; white-space: pre; }
+.film-title-main i { font-style: normal; background: linear-gradient(180deg, #fff6dc 12%, #ffd071 46%, #e8920f 58%, #ffc55a 88%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.film-title-line { width: calc(var(--k) * 620px); height: 2px; margin: calc(var(--k) * 10px) 0 calc(var(--k) * 24px); background: linear-gradient(90deg, transparent, #ffd071, transparent); }
+.film-title-sub { font-size: calc(var(--k) * 44px); font-weight: 300; letter-spacing: 0.02em; color: #fff3d8; }
+
+/* =========================================================
+   Film "Umzug in den Keller" (umzug-keller.js)
+   ========================================================= */
+.keller-sign { font-family: system-ui, 'Segoe UI', sans-serif; font-weight: 900; }
+.keller-night { background: linear-gradient(180deg, #060a18 0, #14204a 60%, #35406e 85%); }
+.keller-pan { left: 0; top: 0; width: 1600px; height: 900px; transform: translateY(1560px); }
+.keller-pan > *, .keller-slot { position: absolute; left: 0; top: 0; }
+.keller-line { top: 560px; font-size: 34px; font-weight: 300; color: #dbe7f6; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9); }
+.keller-line b { display: block; font-size: 62px; font-weight: 800; letter-spacing: -0.02em; color: #fff; }
+.keller-line[data-line="low"] { top: 150px; }
+.keller-careful { top: 690px; font-size: 40px; font-weight: 300; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9); }
+
+/* Nullpunkt der Karre: Mitte der Ladekante, die Räder stehen auf dem Boden */
+.keller-cart { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: translate(-400px, 742px); }
+.keller-cart > * { position: absolute; }
+.keller-cart-back { left: -150px; top: -398px; }
+.keller-cart-front { left: -150px; top: -58px; }
+.keller-cart-load { left: -125px; bottom: 26px; width: 250px; }
+.keller-cart .rack { position: relative; left: auto; right: auto; bottom: auto; margin: 0; pointer-events: none; }
+.keller-cart .rack::before, .keller-cart .rack::after { display: none; }
+.keller-klonk { position: absolute; font: 900 44px var(--sans); color: #ffd071; text-shadow: 0 4px 0 #241704; white-space: nowrap; }
+.keller-dust { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: rgba(170, 190, 205, 0.5); }
+
+.keller-dark { background: radial-gradient(ellipse 60% 70% at 50% 50%, #1b2a36, #070c11 75%); }
+.keller-power { left: 540px; top: 100px; width: 520px; height: 680px; opacity: 0; touch-action: none; }
+.film.is-asking .keller-power { cursor: grab; }
+.film.is-asking .keller-power.is-held { cursor: grabbing; }
+.film.is-asking .keller-grip rect { animation: keller-ask 1.2s ease-in-out infinite alternate; }
+@keyframes keller-ask { to { fill: #ff6078; } }
+.keller-dark .film-prompt { bottom: calc(10.5 * var(--vh)); }
+.keller-leds circle { fill: #1a242c; stroke: #101820; stroke-width: 4; transition: fill 0.1s; }
+.keller-power.is-on .keller-leds circle { fill: #4ade80; filter: drop-shadow(0 0 10px #4ade80); }
+.keller-power.is-on .keller-leds circle:nth-child(2) { transition-delay: 0.13s; }
+.keller-power.is-on .keller-leds circle:nth-child(3) { transition-delay: 0.26s; }
+.keller-power.is-on .keller-leds circle:nth-child(4) { transition-delay: 0.39s; }
+.keller-power.is-on .keller-leds circle:nth-child(5) { transition-delay: 0.52s; }
+.keller-power.is-on .keller-leds circle:nth-child(6) { transition-delay: 0.65s; }
+.keller-spark { position: absolute; left: 258px; top: 290px; width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 4px #7dd3fc; }
+
+.film.is-cellar .film-title-main i { background-image: linear-gradient(180deg, #f2fbff 12%, #a5e0fa 46%, #2f9fd0 58%, #8fd4f5 88%); }
+.film.is-cellar .film-title-line { background: linear-gradient(90deg, transparent, #8fd4f5, transparent); }
+.film.is-cellar .film-title-sub { color: #dff3fd; }
+.film.is-cellar .film-veil { background: radial-gradient(ellipse at 50% 50%, rgba(4, 10, 16, 0.6), rgba(4, 10, 16, 0.88)); }
+.film.is-cellar .film-prompt svg { stroke: #8fd4f5; }

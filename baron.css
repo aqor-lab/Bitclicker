@@ -1,0 +1,375 @@
+/* =========================================================
+ * Telefon: Don Bytero (baron.js)
+ * Fenster an der Stelle der Upgrade-Spalte, Knopf "Telefon" im Aktionsmenü
+ * ========================================================= */
+
+/* Knopf wackelt, solange es klingelt (zwei kurze Stöße, dann Pause) */
+.dock-btn.is-ringing .dock-icon {
+  color: #4ade80;
+  animation: baron-ring 1.6s ease-in-out infinite;
+  transform-origin: 50% 60%;
+}
+
+@keyframes baron-ring {
+  0%, 40%, 100% { transform: rotate(0); }
+  4%, 12%, 20%, 28% { transform: rotate(-16deg); }
+  8%, 16%, 24%, 32% { transform: rotate(16deg); }
+}
+
+/* ----- Kopf: Bild, Name, Zustand ----- */
+.baron-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 16px 16px;
+  border: 1px solid rgba(74, 222, 128, 0.22);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(74, 222, 128, 0.14), transparent 65%),
+    rgba(15, 23, 42, 0.35);
+  text-align: center;
+}
+
+/* Im Gespräch und danach: schmale Zeile, bleibt oben stehen */
+.baron-head:not(.is-ringing) {
+  position: sticky;
+  top: calc(var(--shop-pad) * -1); /* bündig am Fensterrand, nichts scheint darüber durch */
+  z-index: 2;
+  flex-direction: row;
+  gap: 12px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #10201b, #0b1613);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  text-align: left;
+}
+
+.baron-head:not(.is-ringing) .baron-avatar {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  flex: none;
+}
+
+.baron-head:not(.is-ringing) .baron-name {
+  font-size: 1rem;
+}
+
+.baron-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.35), 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.baron-avatar svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.baron-unknown {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #334155, #0f172a);
+  color: #94a3b8;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+/* Klingeln: Wellen laufen vom Bild nach außen */
+.baron-head.is-ringing .baron-avatar::before,
+.baron-head.is-ringing .baron-avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(74, 222, 128, 0.6);
+  animation: baron-wave 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.baron-head.is-ringing .baron-avatar::after {
+  animation-delay: 0.9s;
+}
+
+@keyframes baron-wave {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+
+.baron-name {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--ui-text);
+}
+
+.baron-status {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.baron-head.is-ringing .baron-status {
+  color: #86efac;
+  animation: baron-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes baron-blink {
+  50% { opacity: 0.45; }
+}
+
+/* ----- Abheben / Ablehnen ----- */
+.baron-call-btns {
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 0 4px;
+}
+
+.baron-round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.baron-round svg {
+  box-sizing: content-box;
+  width: 26px;
+  height: 26px;
+  padding: 15px;
+  border-radius: 50%;
+  fill: #fff;
+  stroke: none;
+  transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+.baron-round:hover svg {
+  filter: brightness(1.12);
+}
+
+.baron-round:active svg {
+  transform: scale(0.94);
+}
+
+.baron-round.is-answer svg {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  box-shadow: 0 0 22px rgba(74, 222, 128, 0.45);
+  animation: baron-nudge 1.6s ease-in-out infinite;
+}
+
+.baron-round.is-decline svg {
+  background: linear-gradient(180deg, #f87171, #dc2626);
+  box-shadow: 0 0 18px rgba(248, 113, 113, 0.3);
+  transform: rotate(135deg);
+}
+
+.baron-round.is-decline:active svg {
+  transform: rotate(135deg) scale(0.94);
+}
+
+@keyframes baron-nudge {
+  0%, 50%, 100% { transform: translateY(0); }
+  10%, 30% { transform: translateY(-4px) rotate(-10deg); }
+  20%, 40% { transform: translateY(-4px) rotate(10deg); }
+}
+
+/* ----- Gesprächsverlauf ----- */
+.baron-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px;
+}
+
+.baron-msg {
+  max-width: 85%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ui-text);
+}
+
+/* Nur die neue Blase (und "tippt …") ploppt auf, die alten stehen still */
+.baron-msg.is-new,
+.baron-msg.is-typing,
+.baron-note.is-new {
+  animation: baron-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes baron-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+}
+
+.baron-msg.is-baron {
+  align-self: flex-start;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-bottom-left-radius: 4px;
+  background: rgba(30, 41, 59, 0.75);
+}
+
+.baron-msg.is-player {
+  align-self: flex-end;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  border-bottom-right-radius: 4px;
+  background: rgba(22, 101, 52, 0.55);
+}
+
+.baron-msg.is-mailbox {
+  align-self: stretch;
+  max-width: none;
+  border: 1px dashed rgba(251, 191, 36, 0.45);
+  background: rgba(120, 53, 15, 0.22);
+  font-style: italic;
+}
+
+.baron-mail-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fbbf24;
+}
+
+.baron-mail-head svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+/* Bytero "tippt" */
+.baron-msg.is-typing {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+.baron-msg.is-typing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #94a3b8;
+  animation: baron-dot 1s ease-in-out infinite;
+}
+
+.baron-msg.is-typing i:nth-child(2) { animation-delay: 0.15s; }
+.baron-msg.is-typing i:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes baron-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+.baron-note {
+  align-self: center;
+  margin: 2px 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--ui-muted);
+}
+
+/* ----- Antworten ----- */
+.baron-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: baron-pop 0.3s ease both;
+}
+
+.baron-choice {
+  padding: 10px 14px;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  border-radius: 12px;
+  background: rgba(22, 101, 52, 0.22);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.baron-choice:hover {
+  background: rgba(22, 101, 52, 0.45);
+}
+
+.baron-choice:active {
+  transform: scale(0.98);
+}
+
+.baron-end {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.4);
+  font-size: 0.78rem;
+  color: var(--ui-muted);
+  text-align: center;
+}
+
+.baron-end p {
+  margin: 0 0 10px;
+}
+
+/* ----- Deal im Fenster "Basis": Ausblick in Dschungelgrün ----- */
+.base-jungle {
+  border-color: rgba(74, 222, 128, 0.4);
+  background:
+    radial-gradient(ellipse 90% 80% at 85% 0%, rgba(34, 197, 94, 0.2), transparent 70%),
+    rgba(8, 30, 20, 0.72);
+}
+
+.base-jungle .base-next-kicker { color: #86efac; }
+.base-jungle p { color: #bcd9c6; }
+
+/* ----- Schulden bei Bytero (baron.js getByteroDebtHtml) ----- */
+.baron-debt-line { margin: 2px 0 0; font-size: 0.74rem; color: var(--ui-muted); }
+.baron-debt-line b { color: #f87171; font-variant-numeric: tabular-nums; }
+.baron-debt {
+  margin-top: 4px;
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  border-radius: 12px;
+  background: rgba(127, 29, 29, 0.14);
+  font-size: 0.8rem;
+}
+.baron-debt summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ui-text);
+}
+.baron-debt summary::-webkit-details-marker { display: none; }
+.baron-debt summary::after { content: '▾'; color: var(--ui-muted); transition: transform 0.2s ease; }
+.baron-debt[open] summary::after { transform: rotate(180deg); }
+.baron-debt summary b { margin-left: auto; color: #f87171; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.baron-debt ul { margin: 0; padding: 0 12px; list-style: none; }
+.baron-debt li { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px dashed rgba(248, 113, 113, 0.2); }
+.baron-debt li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.baron-debt p { margin: 0; padding: 8px 12px 10px; font-size: 0.74rem; line-height: 1.45; color: var(--ui-muted); }

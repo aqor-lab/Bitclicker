@@ -120,7 +120,7 @@ body::after {
   padding: 14px 24px;
   border-bottom: 1px solid var(--border);
   background: rgba(4, 7, 13, 0.7);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(calc(6px * var(--glass-k, 1))); /* folgt dem Glas-Regler */
 }
 
 .brand {
@@ -2014,6 +2014,32 @@ body.combo-active .hint {
   gap: 18px;
 }
 
+/* Schattenkarte: nächstes gesperrtes Upgrade (script.js updateNextUpgrade) */
+.upgrade-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "lock text" "bar bar";
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 7px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(148, 163, 184, 0.28);
+  border-radius: 8px;
+  background: repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.035) 0 6px, transparent 6px 12px), rgba(2, 6, 23, 0.25);
+  color: var(--muted, #94a3b8);
+}
+.upgrade-next[hidden] { display: none; }
+.upgrade-next-lock { grid-area: lock; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgba(148, 163, 184, 0.08); }
+.upgrade-next-lock svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.upgrade-next-text { grid-area: text; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.upgrade-next-text b { font-size: 0.88rem; letter-spacing: 0.2em; color: rgba(226, 232, 240, 0.55); }
+.upgrade-next-text small { font-size: 0.74rem; }
+.upgrade-next-bar { grid-area: bar; height: 3px; border-radius: 2px; background: rgba(148, 163, 184, 0.12); overflow: hidden; }
+.upgrade-next-bar i { display: block; width: var(--p, 0%); height: 100%; border-radius: inherit; background: var(--accent-soft, #64748b); transition: width 0.4s ease; }
+.upgrade-next.is-ready { border-color: color-mix(in srgb, var(--accent, #38bdf8) 45%, transparent); }
+.upgrade-next.is-ready .upgrade-next-lock { color: var(--accent, #38bdf8); }
+
 /* ---------- Upgrade-Klassen ----------
    Jede Klasse setzt ihre Kennfarbe als Variable; Karten, Symbole und
    Buttons darin übernehmen sie automatisch – auch bei neuen Upgrades. */
@@ -2522,7 +2548,7 @@ body.combo-active .hint {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: rgba(12, 22, 40, 0.85);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(calc(6px * var(--glass-k, 1)));
   cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -2573,7 +2599,7 @@ body.menu-open .menu-toggle-line:nth-child(3) {
   inset: 0;
   z-index: 40;
   background: rgba(2, 5, 10, 0.55);
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(calc(2px * var(--glass-k, 1)));
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s ease, visibility 0s linear 0.3s;
@@ -2743,7 +2769,7 @@ body.menu-open .menu-tile {
   position: absolute;
   inset: 0;
   background: rgba(2, 5, 10, 0.65);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(calc(3px * var(--glass-k, 1)));
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -6025,6 +6051,22 @@ body.intro-switch .switch-wrapper {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
 }
 
+/* Glas wie die übrigen Fenster: Fläche, Rand und Akzent aus der Farbwelt,
+   Weichzeichner und Durchsichtigkeit folgen dem Glas-Regler */
+.info-bar {
+  border-color: var(--ui-edge, var(--border));
+  background: var(--lg-sheen), var(--ui-surface, var(--panel));
+  box-shadow: var(--lg-edge), 0 10px 26px rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
+.info-bar .rate-label { color: var(--ui-muted); }
+.info-bar .info-production .rate-value { color: var(--ui-accent); text-shadow: 0 0 14px var(--ui-glow); }
+.info-bar .info-item:not([hidden]) ~ .info-item:not([hidden])::before {
+  background: linear-gradient(180deg, transparent, var(--ui-edge, var(--border)) 20%, var(--ui-edge, var(--border)) 80%, transparent);
+}
+
 .info-item {
   position: relative;
   display: flex;
@@ -6989,8 +7031,8 @@ body.shop-collapsed .shop {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--web-border);
   background-color: var(--web-nav-bg);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(calc(10px * var(--glass-k, 1)));
+  backdrop-filter: blur(calc(10px * var(--glass-k, 1)));
 }
 
 .web-logo {
@@ -7796,46 +7838,48 @@ button.product-tile:active {
   cursor: not-allowed;
 }
 
-.product-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 4px;
-  padding: 14px;
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  border-radius: 12px;
-  background-color: rgba(245, 158, 11, 0.08);
+/* Scharfer Kaufknopf: gold, feiner Balken läuft leer (script.js armOffer) */
+.product-buy-btn { position: relative; overflow: hidden; }
+.product-buy-btn.is-armed {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  box-shadow: 0 10px 24px -12px rgba(245, 158, 11, 0.8);
+  color: #1c1206;
+}
+.product-buy-btn.is-armed::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: rgba(28, 18, 6, 0.45);
+  transform-origin: left;
+  animation: offer-arm var(--arm-ms, 4000ms) linear forwards;
+}
+@keyframes offer-arm { to { transform: scaleX(0); } }
+.product-buy-btn.is-done { background: linear-gradient(135deg, #10b981, #059669); box-shadow: none; }
+.product-arm-note { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--web-muted, #94a3b8); }
+.product-arm-note[hidden] { display: none; }
+
+/* Mengenwähler (nur Zubehör) */
+.product-qty { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.product-qty[hidden] { display: none; }
+.product-qty button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--web-border-strong, rgba(148, 163, 184, 0.35));
+  border-radius: 10px;
+  background: transparent;
   color: var(--web-text);
-  font-size: 0.88rem;
-  line-height: 1.5;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-
-.product-confirm[hidden] {
-  display: none;
-}
-
-.product-confirm-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.product-confirm-actions .product-buy-btn {
-  flex: 1;
-  margin-top: 0;
-}
-
-.product-cancel {
-  padding: 12px 18px;
-  border: 1px solid var(--web-border-strong);
-  border-radius: 12px;
-  background-color: transparent;
-  color: var(--web-text);
-  font-weight: 600;
-}
-
-.product-cancel:hover {
-  border-color: var(--web-accent);
-}
+.product-qty button:hover { border-color: var(--web-accent, #38bdf8); background: var(--web-hover-bg, rgba(148, 163, 184, 0.1)); }
+.product-qty output { min-width: 42px; font: 700 1.05rem var(--mono); text-align: center; color: var(--web-text); }
+.product-qty .product-qty-max { margin-left: auto; font-size: 0.8rem; letter-spacing: 0.04em; }
 
 .product-owned {
   padding: 12px 14px;
@@ -8321,6 +8365,7 @@ button.product-tile:active {
 :root {
   --glass-blur: 16px; /* einheitliche Blur-Stärke für alle Glas-Fenster */
   --glass-filter: blur(var(--glass-blur)) saturate(140%);
+  --glass-k: 1; /* Faktor für kleinere feste Weichzeichner (Leisten, Abdunklung); script.js setzt ihn nach dem Regler */
   --ui-surface: rgba(17, 27, 44, 0.72);
   --ui-surface-deep: rgba(8, 14, 26, 0.8);
   --ui-bar: rgba(8, 14, 26, 0.88);
@@ -9476,17 +9521,17 @@ body.intro-active .wallet {
 /* ---------- Anzeigeeinstellungen (Pop-up im Hamburger-Menü) ----------
    Regler für die Stärke des Glas-Effekts (script.js: applyGlassSetting).
    Farben aus der Palette, damit das Pop-up zur Farbwelt passt. */
-#glass-toggle:checked {
+:is(#glass-toggle, #sound-toggle):checked {
   border-color: var(--ui-edge-strong);
   background: var(--ui-accent-dim);
 }
 
-#glass-toggle:checked::after {
+:is(#glass-toggle, #sound-toggle):checked::after {
   background: var(--ui-accent);
   box-shadow: 0 0 8px var(--ui-glow);
 }
 
-#glass-toggle:focus-visible {
+:is(#glass-toggle, #sound-toggle):focus-visible {
   outline-color: var(--ui-accent);
 }
 
@@ -9654,6 +9699,15 @@ body.intro-active .wallet {
   width: 7px;
   height: 4px;
   background: #1a1f1c;
+}
+
+/* Aktive Ports leuchten wie beim V1/V2 (sonst überdeckt die dunkle Grundfarbe oben das Licht) */
+.switch[data-model="v3"] .port-slot.active .link-led {
+  background: var(--green);
+}
+
+.switch[data-model="v3"] .port-slot.active .act-led {
+  background: var(--amber);
 }
 
 .switch[data-model="v3"] .port-name {
@@ -12151,6 +12205,74 @@ body.no-switch .upgrades-empty {
     linear-gradient(90deg, transparent 3%, #15171b 3% 13%, transparent 13% 87%, #15171b 87% 97%, transparent 97%) bottom / 100% 2.4cqw no-repeat;
 }
 
+/* Ab 6 HE: edles Grau statt schlichtem (das 3-HE-Rack bleibt matt). Anthrazit
+   mit gebürstetem Schimmer, helle Fase, silberne Schienen, eingraviertes
+   Typenschild im Deckel (data-he aus renderRack). Ruhig, ohne Leuchten. */
+.rack.is-noble .rack-cap {
+  position: relative;
+  background:
+    linear-gradient(90deg, transparent 18%, rgba(226, 232, 240, 0.5) 40% 60%, transparent 82%) center 70% / 100% max(1px, 0.35cqw) no-repeat,
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 0.4cqw, transparent 0.4cqw 0.9cqw),
+    linear-gradient(180deg, #7b838e, #3d434c 45%, #23272d);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+}
+
+.garage:not(.is-jungle) .rack.is-noble .rack-cap::after {
+  content: attr(data-label);
+  position: absolute;
+  right: 5cqw;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 0 0.8cqw;
+  border-radius: 0.4cqw;
+  font: 700 1.7cqw / 1.35 var(--mono);
+  letter-spacing: 0.08em;
+  color: #c9d1db;
+  background: linear-gradient(180deg, #2a2f36, #1b1f24);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.rack.is-noble .rack-bay::before,
+.rack.is-noble .rack-bay::after {
+  background: linear-gradient(90deg, #8d96a1, #59616b 30%, #363b43 70%, #6f7883);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.rack.is-noble .rack-bay { background: linear-gradient(180deg, #121418, #0a0b0e 35%, #101217); }
+
+.rack.is-noble .rack-feet {
+  background:
+    linear-gradient(180deg, rgba(226, 232, 240, 0.35), transparent 1px) top / 100% 2cqw no-repeat,
+    linear-gradient(180deg, #4a515b, #262a31) top / 100% 2cqw no-repeat,
+    linear-gradient(90deg, transparent 3%, #111317 3% 13%, transparent 13% 87%, #111317 87% 97%, transparent 97%) bottom / 100% 2.4cqw no-repeat;
+}
+
+/* Rack-Tausch (script.js playRackSwap): zwei Kopien des alten Racks.
+   is-swap-frame: nur der Rahmen (verblasst), is-swap-load: nur der Inhalt
+   (schwebt nach vorn und zurück). Das neue Rack zeigt den Inhalt erst danach. */
+.rack.rack-swap { pointer-events: none; }
+.rack.is-swap-load { z-index: 6; }
+.rack.is-swap-frame :is(.rack-panel, .rack-cables, .rack-slot, .rack-zoom),
+.rack.is-swap-load :is(.rack-cap, .rack-feet, .rack-zoom),
+.rack.is-swap-new :is(.rack-panel, .rack-cables, .rack-slot:not(.is-empty), .rack-zoom) { visibility: hidden; }
+.rack.is-swap-load::before,
+.rack.is-swap-load::after,
+.rack.is-swap-load .rack-bay::before,
+.rack.is-swap-load .rack-bay::after { display: none; }
+.rack.is-swap-load .rack-bay { background: none; }
+
+.rack-swap-dust {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: -5%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 50% 50% at 50% 55%, rgba(214, 204, 186, 0.4), rgba(214, 204, 186, 0.12) 55%, transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
 .rack-slot {
   position: relative;
   z-index: 1;
@@ -12554,7 +12676,7 @@ body.no-switch .upgrades-empty {
 
 /* Die Kopie hat keine Port-LEDs, nur deren Platz (Höhe wie .port-led) */
 .rack-mini .port-leds { height: 4px; }
-.rack-mini[data-model="racky2"] .port-leds { height: 3px; }
+.rack-mini:is([data-model="racky2"], [data-model="racky3"]) .port-leds { height: 3px; }
 
 :is(.rack-mini, #cam-stage .lod-low) .switch-display::after {
   opacity: 0.85;
@@ -12705,6 +12827,8 @@ body.garage-view #orders-window {
   pointer-events: none;
 }
 
+/* Boosts gehören zum Switch: in der Garagen- und Kellerübersicht nicht zeigen */
+body.garage-view #boost-area,
 body.garage-view #dock-upgrades,
 body.garage-view #dock-orders,
 body.garage-view .game-area > .stats,
@@ -13592,7 +13716,8 @@ body.panel-view #wallet { display: none; }
   box-shadow: inset 0 2px 5px #000, 0 1px 0 #fff;
 }
 
-#cam-stage .patch-guide { opacity: 0; }
+/* Bürstenleiste und Kabel gehören zum Panel und fliegen bei der Kamerafahrt mit;
+   beim Rauszoomen blenden sie kurz vor der Landung aus (script.js zoomToGarage) */
 
 /* Unter der Bürstenleiste: Inventar und nächster Schritt */
 .patch-below {
@@ -13666,13 +13791,13 @@ body.panel-view #wallet { display: none; }
 
 /* Kabel: eigene Ebene über dem Spielbereich, nur die Stecker sind greifbar */
 .cable-layer {
-  position: fixed;
+  position: absolute; /* im Panel-Element: fliegt mit der Kamera mit */
   left: 0;
   top: 0;
   z-index: 4;
   display: none;
-  width: 1px;
-  height: 1px;
+  width: 100%; /* so groß wie Panel, Leiste und Inventar: wird auch bei der Kamerafahrt ganz gezeichnet */
+  height: calc(var(--u) * 40);
   overflow: visible;
   pointer-events: none;
 }
@@ -13731,14 +13856,12 @@ body.cable-drag, body.cable-drag * { cursor: grabbing !important; user-select: n
 }
 /* Rack 2 auf dem linken Platz (128 von 760) */
 .garage.is-cellar .rack.is-second { right: 66.32%; }
-/* Rack 3 auf dem rechten Platz (440 von 760) */
+/* Rack 3 auf dem rechten Platz (440 von 760): nur noch in der Halle (Platz 2 = drittes Hochrack) */
 .garage.is-cellar .rack.is-third { right: -15.79%; }
 .rack[hidden] { display: none; }
 .cellar-rack2,
 .cellar-rack3,
-.garage.has-rack3 .is-place3,
-.garage.has-rack2 .is-place3 .is-wait,
-.garage:not(.has-rack2) .is-place3 .is-sold { display: none; }
+.cellar-place.is-place3 { display: none; } /* den rechten Platz gibt es nicht mehr: der Keller hat zwei Stellplätze */
 .garage.has-rack3 .cellar-rack3 { display: inline; }
 .garage.has-rack3 .cellar-cone3 { opacity: 1; }
 .garage.has-rack2 .cellar-rack2 { display: inline; }
@@ -13746,15 +13869,15 @@ body.cable-drag, body.cable-drag * { cursor: grabbing !important; user-select: n
 .garage.has-rack2 .cellar-cone2 { opacity: 1; }
 /* Zwischen zwei Racks ist es eng (dort laufen Kabel): Der Haupt-Switch trägt nur
    noch einen Stern, er sitzt auf der linken Schiene */
-.garage.has-rack2 .rack-main-tag {
+.garage.has-more-racks .rack-main-tag {
   right: calc(100% - 3.4cqw);
   padding: 0 0.26em;
   font-size: max(3.6cqw, 8px);
   line-height: 1.5;
 }
 .rack-main-tag :is(b, i) { font: inherit; }
-.garage.has-rack2 .rack-main-tag i { display: none; }
-.garage:not(.has-rack2) .rack-main-tag b { display: none; }
+.garage.has-more-racks .rack-main-tag i { display: none; }
+.garage:not(.has-more-racks) .rack-main-tag b { display: none; }
 
 /* ---------- Ein Rack heranzoomen (script.js focusRack) ----------
    Der Knopf schwebt beim Darüberfahren über dem Rack; sein unsichtbarer unterer
@@ -13827,7 +13950,7 @@ body.garage-view .garage.is-rack-zoom .garage-frame { cursor: default; }
 .garage.is-rack-zoom .rack:not(.is-focus) .rack-unit-hint { opacity: 0; }
 /* Beschriftungen nicht mit vergrößern */
 .garage.is-rack-zoom .rack-main-tag { font-size: 0.34rem; }
-.garage.is-rack-zoom.has-rack2 .rack-main-tag { font-size: max(3.6cqw, 8px); }
+.garage.is-rack-zoom.has-more-racks .rack-main-tag { font-size: max(3.6cqw, 8px); }
 .garage.is-rack-zoom .rack-unit-hint { font-size: 0.36rem; }
 .garage.is-rack-zoom .rack-unit-hint svg { width: 8px; height: 8px; }
 
@@ -13913,12 +14036,16 @@ body.cam-out .rack-focus { opacity: 0; }
 /* Klimaanlage: kühle Luft zu den Racks, Kondenswasser tropft aufs alte Rohr */
 .cellar-ac { display: none; }
 .garage.has-ac .cellar-ac { display: inline; }
-.cellar-ac-air path { animation: cellar-ac-air 2.8s ease-out infinite; }
-.cellar-ac-air path:nth-child(even) { animation-delay: -1.4s; }
+/* Kühler Nebel: weiche Wolken quellen unten heraus, sinken, werden größer und verblassen */
+.cellar-ac-air ellipse { opacity: 0; transform-box: fill-box; transform-origin: 50% 0; animation: cellar-ac-air 4.5s ease-out infinite; }
+.cellar-ac-air ellipse:nth-child(2) { animation-delay: -0.9s; }
+.cellar-ac-air ellipse:nth-child(3) { animation-delay: -1.8s; }
+.cellar-ac-air ellipse:nth-child(4) { animation-delay: -2.7s; }
+.cellar-ac-air ellipse:nth-child(5) { animation-delay: -3.6s; }
 @keyframes cellar-ac-air {
-  0% { opacity: 0; transform: translateY(-6px); }
-  35% { opacity: 0.6; }
-  100% { opacity: 0; transform: translateY(26px); }
+  0% { opacity: 0; transform: translateY(-4px) scale(0.5); }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(24px) scale(1.7, 1.4); }
 }
 .cellar-ac-drop { transform-box: fill-box; transform-origin: 50% 0; animation: cellar-ac-drop 2.3s linear infinite; }
 @keyframes cellar-ac-drop {
@@ -13930,9 +14057,9 @@ body.cam-out .rack-focus { opacity: 0; }
 }
 .garage-gain.is-ac { left: 49%; top: 34%; bottom: auto; color: #a5e4ff; }
 @media (prefers-reduced-motion: reduce) {
-  .cellar-ac-air path,
+  .cellar-ac-air ellipse,
   .cellar-ac-drop { animation: none; }
-  .cellar-ac-air path { opacity: 0.4; }
+  .cellar-ac-air ellipse { opacity: 0.5; transform: translateY(6px); }
   .cellar-heat path,
   .cellar-fan-blades { animation: none; }
   .cellar-heat path { opacity: 0.3; }
@@ -14076,23 +14203,23 @@ body[data-site="cellar"] .base-next { border-color: rgba(92, 196, 232, 0.4); }
 
 .switch[data-model="racky2"]:focus-visible { outline-color: #38bdf8; }
 
-.switch[data-model="racky2"] .switch-front {
+.switch:is([data-model="racky2"], [data-model="racky3"]) .switch-front {
   box-sizing: border-box;
   height: 78px;
   padding-block: 0;
 }
 
-.switch[data-model="racky2"] .port-row {
+.switch:is([data-model="racky2"], [data-model="racky3"]) .port-row {
   grid-template-rows: auto auto;
   grid-auto-flow: column;
   gap: 3px 5px;
   padding: 6px 8px;
 }
 
-.switch[data-model="racky2"] .port-slot { gap: 2px; }
-.switch[data-model="racky2"] .port-slot:nth-child(even) { flex-direction: column-reverse; }
-.switch[data-model="racky2"] .port-slot:nth-child(even) .rj45 { transform: rotate(180deg); }
-.switch[data-model="racky2"] .port-led { height: 3px; }
+.switch:is([data-model="racky2"], [data-model="racky3"]) .port-slot { gap: 2px; }
+.switch:is([data-model="racky2"], [data-model="racky3"]) .port-slot:nth-child(even) { flex-direction: column-reverse; }
+.switch:is([data-model="racky2"], [data-model="racky3"]) .port-slot:nth-child(even) .rj45 { transform: rotate(180deg); }
+.switch:is([data-model="racky2"], [data-model="racky3"]) .port-led { height: 3px; }
 
 .switch[data-model="racky2"] .switch-model { color: #c3ced9; }
 
@@ -14106,7 +14233,60 @@ body[data-site="cellar"] .base-next { border-color: rgba(92, 196, 232, 0.4); }
   box-shadow: inset 0 -2px 0 rgba(56, 189, 248, 0.8);
 }
 
-.product-switch[data-model="racky2"] .product-switch-ports { gap: 2px; }
+.product-switch:is([data-model="racky2"], [data-model="racky3"]) .product-switch-ports { gap: 2px; }
+
+/* ---------- Racky V3 ----------
+   Ports wie beim V2 (zwei Reihen), rechts die 4 SFP-Schächte. Gehäuse aus
+   dunklem Graphit mit feinem Schliff, passend zu den silbernen Hochracks, und
+   ein dezenter blauer Streifen als Kennung. */
+.switch[data-model="racky3"] {
+  border-color: #3b424b;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 28%),
+    linear-gradient(180deg, #3a4048, #2a2f36 55%, #1d2126);
+  box-shadow:
+    0 18px 30px rgba(0, 0, 0, 0.6),
+    0 2px 0 #07080a,
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 0 rgba(96, 165, 250, 0.7);
+}
+
+@media (hover: hover) {
+  .switch[data-model="racky3"]:hover {
+    box-shadow:
+      0 18px 30px rgba(0, 0, 0, 0.6),
+      0 2px 0 #07080a,
+      0 0 40px rgba(96, 165, 250, 0.22),
+      0 0 0 1px rgba(96, 165, 250, 0.55),
+      inset 0 -2px 0 rgba(96, 165, 250, 0.9);
+  }
+}
+
+.switch[data-model="racky3"]:focus-visible { outline-color: #60a5fa; }
+.switch[data-model="racky3"] .switch-model { color: #d5dbe3; }
+.switch[data-model="racky3"] .switch-sticker { background: linear-gradient(180deg, #e5e9ee, #aab2bc); color: #1d2126; }
+
+
+/* Platz für die Ports: Beim V3 teilen sich Ports und SFP-Block die Mitte. Name,
+   Logo, Anzeige und Schächte sind darum etwas kleiner, die Ports so groß wie beim V2. */
+.switch[data-model="racky3"] .switch-front { gap: 8px; padding-inline: 10px; }
+.switch[data-model="racky3"] .switch-label { column-gap: 7px; }
+.switch[data-model="racky3"] .switch-logo { --logo-w: 36px; }
+.switch[data-model="racky3"] .switch-name { font-size: 0.7rem; }
+.switch[data-model="racky3"] .switch-model { display: none; }
+.switch[data-model="racky3"] .switch-display { column-gap: 5px; padding: 4px 6px; font-size: 0.5rem; }
+.switch[data-model="racky3"] .port-bay { gap: 5px; }
+.switch[data-model="racky3"] .port-row { padding-inline: 5px; column-gap: 4px; }
+.switch[data-model="racky3"] .sfp-row { align-self: center; column-gap: 4px; row-gap: 2px; padding: 4px; }
+.switch[data-model="racky3"] .sfp-slot { gap: 2px; }
+.switch[data-model="racky3"] .sfp-cage { width: 24px; height: 15px; border-width: 1.5px; }
+.switch[data-model="racky3"] .sfp-name { display: none; }
+
+.product-switch[data-model="racky3"] {
+  background: linear-gradient(180deg, #3a4048, #1d2126);
+  box-shadow: inset 0 -2px 0 rgba(96, 165, 250, 0.8);
+}
 
 /* Ausbau: Bild des alten Einschubs, das aus der HE gleitet */
 .rack-slot-body.is-ghost {
@@ -14125,33 +14305,6 @@ body[data-site="cellar"] .base-next { border-color: rgba(92, 196, 232, 0.4); }
 .rack-bonus.rack-list li.is-rack { min-height: 0; padding: 6px 2px 0; border: none; background: none; color: var(--ui-muted, #a8a29e); }
 .rack-list li > .base-btn { padding: 5px 10px; font-size: 0.76rem; }
 .rack-list .base-confirm { width: 100%; }
-
-/* Tausch im Shop: Auswahl des alten Switches */
-.offer-swap[hidden] { display: none; }
-.offer-swap { display: grid; gap: 10px; font-size: 0.86rem; }
-.offer-swap-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.offer-swap-list button {
-  display: grid;
-  gap: 2px;
-  padding: 8px 6px;
-  border: 1px solid var(--web-border-strong);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--web-text);
-  font: inherit;
-  font-size: 0.8rem;
-  text-align: center;
-  cursor: pointer;
-}
-.offer-swap-list button:hover,
-.offer-swap-list button:focus-visible { border-color: var(--web-accent); }
-.offer-swap-list button[aria-checked="true"] { border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); }
-.offer-swap dl { display: grid; gap: 4px; margin: 0; }
-.offer-swap dl > div { display: flex; justify-content: space-between; gap: 10px; }
-.offer-swap dd { margin: 0; font-weight: 600; }
-.offer-swap dd.is-plus { color: #22a55a; }
-.offer-swap .is-total { padding-top: 5px; border-top: 1px solid var(--web-border-strong); font-weight: 700; }
-.offer-swap p { margin: 0; opacity: 0.85; }
 
 /* Kunde wartet, bis in seiner HE wieder genug Ports laufen */
 .patch-tag.is-paused { opacity: 0.5; filter: grayscale(0.8); }
@@ -14242,3 +14395,754 @@ body[data-site="cellar"] .base-next { border-color: rgba(92, 196, 232, 0.4); }
 /* Großkunden: Spruch in Anfrage und Karte, Hinweis im Fenster "VLANs" */
 :is(.cust-info, .patch-card-info) q { display: block; margin-top: 3px; font-style: italic; line-height: 1.35; color: var(--ui-muted); quotes: "„" "“"; }
 .vlan-note.is-warn { color: #fca5a5; }
+
+/* =========================================================
+   Server und Platzwahl im Keller (racks.js)
+   ========================================================= */
+/* Server: deckt drei HE samt der zwei Abstände, auch über den Rack-Schienen */
+.rack-slot.has-server { z-index: 2; }
+.rack-slot.is-covered .rack-blank { visibility: hidden; }
+.rack-server {
+  position: absolute;
+  left: 0.6cqw;
+  right: 0.6cqw;
+  top: 0;
+  height: calc(300% + 3.2cqw);
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+}
+.server-face { display: block; width: 100%; height: 100%; }
+.server-label { font: 800 18px var(--mono); fill: #8fa5b6; }
+.server-brand { font: italic 800 22px Verdana, sans-serif; fill: #7dd3fc; }
+.rack-server:hover,
+.rack-server:focus-visible { outline: none; box-shadow: 0 0 0 1px #7dd3fc, 0 0 14px rgba(125, 211, 252, 0.5); }
+.product-server { display: block; width: 78%; margin: 0 auto; aspect-ratio: 720 / 300; }
+
+/* Platzwahl */
+.garage.is-placing :is(.rack-unit, .rack-server, .rack-panel, .rack-zoom) { pointer-events: none !important; }
+.garage.is-placing .rack-zoom { opacity: 0 !important; }
+.place-target {
+  position: absolute;
+  inset: -0.4cqw 0;
+  z-index: 7;
+  padding: 0;
+  border: 1px solid rgba(74, 222, 128, 0.9);
+  border-radius: 3px;
+  background: rgba(74, 222, 128, 0.28);
+  cursor: pointer;
+  animation: place-glow 1.1s ease-in-out infinite alternate;
+}
+.place-target.is-swap { border-color: #7dd3fc; background: rgba(56, 189, 248, 0.36); }
+.place-target:hover, .place-target:focus-visible { outline: none; background: rgba(74, 222, 128, 0.6); }
+.place-target.is-swap:hover, .place-target.is-swap:focus-visible { background: rgba(56, 189, 248, 0.5); }
+.place-target.is-panel { inset: auto 0 100%; height: 14cqw; }
+.place-target.is-panel.is-swap { inset: 0 0 auto; }
+/* Stellplätze: dieselben Maße wie .cellar-place im Bild (760 × 380) */
+.place-target.is-rack { inset: 53.7% auto auto; width: 18.4%; height: 24.7%; border-width: 2px; border-radius: 6px; }
+.place-target.is-place-1 { left: 7.6%; }
+.place-target.is-place-2 { left: 48.7%; }
+@keyframes place-glow { from { opacity: 0.6; } to { opacity: 1; } }
+.rack-slot:has(> .place-ghost) { z-index: 3; }
+.place-ghost {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 8;
+  height: calc(300% + 3.2cqw);
+  border: 2px solid #4ade80;
+  border-radius: 4px;
+  background: rgba(74, 222, 128, 0.3);
+  pointer-events: none;
+}
+.place-bar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  border-radius: 12px;
+  background: rgba(8, 18, 26, 0.94);
+  color: #d7e8f3;
+  font-size: 0.86rem;
+  white-space: nowrap;
+  translate: -50% 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+.place-bar[hidden] { display: none; }
+.place-bar button {
+  padding: 6px 13px;
+  border: 1px solid rgba(148, 197, 222, 0.35);
+  border-radius: 8px;
+  background: #17384c;
+  color: inherit;
+  font: 700 0.8rem var(--sans);
+  cursor: pointer;
+}
+.place-bar button:hover { background: #1f4c66; }
+.place-bar button:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+
+/* Fenster "Basis": Server und Belegung */
+.rack-list-actions { display: flex; gap: 5px; }
+.rack-list-actions .base-btn { padding: 5px 9px; font-size: 0.74rem; }
+.server-line { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 8px; font-size: 0.82rem; }
+.server-line i {
+  flex-basis: 100%;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #38bdf8, #4ade80) 0 / var(--p, 0%) 100% no-repeat, rgba(255, 255, 255, 0.12);
+}
+.server-line.is-short b { color: #fbbf24; }
+.server-line.is-short i { background: linear-gradient(90deg, #f59e0b, #f97316) 0 / var(--p, 0%) 100% no-repeat, rgba(255, 255, 255, 0.12); }
+.server-list .server-line-hint { margin: 6px 0 8px; }
+.server-summary li span b { margin-right: 6px; }
+
+/* LEDs der Laufwerke: blinken umso schneller, je höher die CPU-Stufe (--blink) */
+.server-led { animation: server-led var(--blink, 1700ms) steps(1, end) infinite; animation-delay: var(--d, 0ms); }
+@keyframes server-led { 0%, 62% { opacity: 1; } 63%, 100% { opacity: 0.25; } }
+.rack-slot.cam-hold .rack-server { visibility: hidden; }
+
+/* ---------- Serveransicht (body.server-view, racks.js) ----------
+   Wie die Patchpanel-Ansicht: Der Server steht groß im Spielbereich. Geklickt
+   wird nichts, es geht nur um den Ausbau. Die Front (.server-big) ist so breit
+   wie die ganze Ansicht, darum passt die Kamerafahrt (script.js getZoomSubject). */
+.server-wrapper {
+  display: none;
+  flex: none;
+  width: min(640px, calc(100% - 48px));
+  margin: clamp(12px, calc(3 * var(--vh)), 32px) auto 28px;
+}
+body.server-view .game-area > .server-wrapper,
+#cam-stage > .server-wrapper { display: block; }
+#cam-stage > .server-wrapper { width: 100%; margin: 0; }
+body.server-view .game-area > .cam-placeholder { margin: clamp(12px, calc(3 * var(--vh)), 32px) auto auto; }
+
+body.server-view .game-area > .switch-wrapper,
+body.server-view .game-area > .hint,
+body.server-view #info-bar,
+body.server-view #boost-area,
+body.server-view #dock-upgrades,
+body.server-view #dock-orders,
+body.server-view .gadget-shelf { display: none; }
+
+/* Ablauf: Die Kamera landet mit dem Server in der Mitte, als wäre kein Fenster offen.
+   Erst danach fährt "Ausbau" aus wie nach einem Druck auf den Knopf (script.js
+   playGarageZoomIn), der Spielbereich macht dabei weich Platz */
+body.server-view:not(.column-open) .layout {
+  grid-template-columns: minmax(0, 1fr) 0px;
+  column-gap: 0;
+}
+body.server-view #orders-window {
+  opacity: 0;
+  transform: translateX(40px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.server-view .shop {
+  opacity: 0;
+  transform: translateX(40px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.server-big {
+  aspect-ratio: 720 / 300;
+  border-radius: 10px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(125, 211, 252, 0.12);
+}
+
+/* Infozeile unter dem Server: gleiche Box wie unter dem Switch (.info-bar) */
+.server-below { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 22px; }
+.server-stats { border-color: var(--ui-edge, var(--border)); background: var(--lg-sheen), var(--ui-surface, var(--panel)); box-shadow: var(--lg-edge), 0 10px 26px rgba(0, 0, 0, 0.28); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+.server-stats .rate-label { color: var(--ui-muted); }
+.server-stats .rate-value { color: var(--ui-text); font-family: var(--mono); font-weight: 700; }
+.server-stats .info-item:first-child .rate-value { color: #7dd3fc; }
+.server-stats .is-short .rate-value { color: #fbbf24; }
+.server-line-hint { margin: 0; color: #fbbf24; font-size: 0.82rem; text-align: center; }
+.server-line-hint:empty { display: none; }
+
+/* Fenster "Ausbau": je eine Kachel für CPU, RAM und SSD. Farben aus der Palette
+   (--ui-tile, --ui-field): Sie folgen der Glas-Stärke aus den Anzeigeeinstellungen */
+.sv-part {
+  --part: #38bdf8;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px 11px;
+  border: 1px solid var(--ui-edge, var(--ui-border));
+  border-radius: 14px;
+  background: var(--lg-sheen), var(--ui-tile);
+  box-shadow: var(--lg-edge);
+  color: var(--ui-text);
+}
+.sv-part.is-ram { --part: #a78bfa; }
+.sv-part.is-ssd { --part: #34d399; }
+.sv-part header { display: flex; align-items: baseline; gap: 8px; }
+.sv-part header b { color: var(--part); font: 800 1.05rem var(--mono); }
+.sv-part header span { color: var(--ui-muted); font-size: 0.8rem; }
+.sv-part header em { margin-left: auto; color: var(--ui-muted); font: 700 0.76rem var(--mono); font-style: normal; }
+.sv-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* Stufen: jede 5. ist ein Durchbruch (Raute statt Strich) */
+.sv-pips { display: flex; align-items: center; gap: 3px; }
+.sv-pips i { flex: 1; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); }
+.sv-pips i.is-on { background: var(--part); box-shadow: 0 0 6px color-mix(in srgb, var(--part) 50%, transparent); }
+.sv-pips i.is-next { background: color-mix(in srgb, var(--part) 30%, transparent); }
+.sv-pips i.is-break { flex: none; width: 10px; height: 10px; margin: 0 2px; border-radius: 2px; transform: rotate(45deg); background: rgba(96, 165, 250, 0.18); outline: 1px solid rgba(96, 165, 250, 0.55); }
+.sv-pips i.is-break.is-on { background: #60a5fa; box-shadow: 0 0 9px rgba(96, 165, 250, 0.8); }
+.sv-pips i.is-break.is-next { animation: sv-break-glow 1.6s ease-in-out infinite; }
+@keyframes sv-break-glow { 50% { background: rgba(96, 165, 250, 0.55); box-shadow: 0 0 12px rgba(96, 165, 250, 0.9); } }
+
+.sv-effect { margin: 0; font: 600 0.84rem var(--mono); color: var(--ui-muted); white-space: nowrap; }
+.sv-effect b { color: var(--ui-text); }
+
+.sv-buy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--part) 60%, transparent);
+  border-radius: 999px;
+  background: var(--lg-sheen), color-mix(in srgb, var(--part) 18%, var(--ui-field, transparent));
+  box-shadow: var(--lg-edge);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+.sv-buy:hover:not(:disabled) { background: var(--lg-sheen), color-mix(in srgb, var(--part) 32%, var(--ui-field, transparent)); }
+.sv-buy:active:not(:disabled) { transform: scale(0.97); }
+.sv-buy:focus-visible { outline: 2px solid var(--part); outline-offset: 2px; }
+.sv-buy:disabled { border-color: var(--ui-edge, var(--ui-border)); background: var(--ui-field, none); color: var(--ui-muted); cursor: default; }
+.sv-price { display: inline-flex; align-items: center; gap: 5px; font: 700 0.78rem var(--mono); }
+.sv-price .ruby-icon { width: 16px; height: 16px; }
+.sv-part small { color: var(--ui-muted); font-size: 0.74rem; line-height: 1.3; }
+
+/* Nächste Stufe ist ein Durchbruch: Kachel schimmert blau */
+.sv-part.is-break { border-color: rgba(96, 165, 250, 0.6); box-shadow: var(--lg-edge), 0 0 18px rgba(96, 165, 250, 0.2); }
+.sv-part.is-break .sv-buy { --part: #60a5fa; }
+.sv-part.is-full { opacity: 0.8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .server-led, .sv-pips i.is-break.is-next { animation: none; }
+}
+
+/* Glücksklick: Blue Ruby springt aus dem Switch (blueruby.js) */
+.blue-pop {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.blue-pop .ruby-icon { width: 40px; height: 40px; filter: drop-shadow(0 0 10px rgba(96, 165, 250, 0.9)); }
+.blue-pop b { color: #bfdbfe; font: 800 0.85rem var(--mono); text-shadow: 0 1px 3px #000, 0 0 10px rgba(96, 165, 250, 0.8); white-space: nowrap; }
+
+/* =========================================================
+   Musik-Player im Fenster "Ton & Musik" (musik.js)
+   Flächen aus der Palette (--ui-field, --ui-border): folgen der Glas-Einstellung
+   ========================================================= */
+.music-player.is-off { opacity: 0.45; }
+.music-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-field);
+}
+.music-disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ui-accent, #22d3ee) 0 3px, transparent 4px), color-mix(in srgb, var(--ui-accent, #22d3ee) 16%, transparent);
+  color: var(--ui-accent, #22d3ee);
+}
+.music-disc svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.music-meta { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.music-title { overflow: hidden; color: var(--ui-text); font-size: 0.95rem; text-overflow: ellipsis; white-space: nowrap; }
+.music-artist { color: var(--ui-muted); font-size: 0.78rem; }
+.music-controls { display: flex; flex: none; align-items: center; gap: 6px; }
+.music-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-text);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, transform 0.15s;
+}
+.music-btn:hover { border-color: var(--ui-accent, #22d3ee); color: var(--ui-accent, #22d3ee); }
+.music-btn:active { transform: scale(0.92); }
+.music-btn:focus-visible { outline: 2px solid var(--ui-accent, #22d3ee); outline-offset: 2px; }
+.music-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.music-btn.is-main { width: 42px; height: 42px; border-color: transparent; background: var(--ui-accent, #22d3ee); color: #06121f; }
+.music-btn.is-main:hover { color: #06121f; filter: brightness(1.12); }
+.music-btn.is-main svg { width: 18px; height: 18px; fill: currentColor; }
+.music-btn .i-play, .music-btn.is-paused .i-pause { display: none; }
+.music-btn.is-paused .i-play { display: block; }
+
+.music-bar {
+  height: 6px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--ui-field);
+  cursor: pointer;
+}
+.music-fill { display: block; height: 100%; background: var(--ui-accent, #22d3ee); transform: scaleX(0); transform-origin: left; transition: transform 0.1s linear; }
+.music-time { display: block; margin-top: 4px; color: var(--ui-muted); font: 600 0.72rem var(--mono); text-align: right; }
+
+.music-list {
+  display: grid;
+  gap: 4px;
+  max-height: 260px;
+  margin: 8px 0 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border) transparent;
+}
+.music-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background 0.2s, border-color 0.2s;
+}
+.music-list li:hover { background: var(--ui-field); }
+.music-list li.is-current { border-color: color-mix(in srgb, var(--ui-accent, #22d3ee) 55%, transparent); background: var(--ui-field); }
+.music-list li.is-off .music-pick { opacity: 0.45; cursor: default; }
+.music-pick {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
+  border: none;
+  background: none;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+.music-pick b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.music-pick small { color: var(--ui-muted); font-size: 0.74rem; white-space: nowrap; }
+.music-pick:focus-visible { outline: 2px solid var(--ui-accent, #22d3ee); outline-offset: 1px; border-radius: 8px; }
+
+/* Kleiner Equalizer neben dem laufenden Titel */
+.music-eq { display: flex; align-items: flex-end; gap: 2px; height: 12px; visibility: hidden; }
+.music-eq i { width: 3px; height: 100%; border-radius: 1px; background: var(--ui-accent, #22d3ee); transform-origin: bottom; animation: music-eq 0.9s ease-in-out infinite; }
+.music-eq i:nth-child(2) { animation-delay: -0.3s; }
+.music-eq i:nth-child(3) { animation-delay: -0.6s; }
+.music-list li.is-current .music-eq { visibility: visible; }
+.music-player:has(.is-paused) .music-eq i { animation-play-state: paused; }
+@keyframes music-eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .music-eq i { animation: none; transform: scaleY(0.7); }
+}
+
+/* =========================================================
+   Kapitelabschluss (kapitel.js): Rückblick, Gedrückthalten, Stimmung
+   Flächen aus der Palette (--ui-…): folgen der Glas-Einstellung
+   ========================================================= */
+.moment {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+}
+.moment-hero {
+  position: relative;
+  padding: 4px 2px 2px;
+  text-align: center;
+}
+.moment-kicker {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 999px;
+  color: #fbbf24;
+  font: 700 0.7rem var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.moment-title {
+  margin: 12px 0 8px;
+  color: var(--ui-text, #f1f5f9);
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  text-shadow: 0 0 28px rgba(251, 191, 36, 0.25);
+}
+.moment-text {
+  margin: 0;
+  color: var(--ui-muted, #94a3b8);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Rückblick: die eigenen Zahlen, nacheinander hereingeschoben */
+.moment-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+.moment-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-field);
+  animation: moment-stat 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.25s + var(--i) * 0.12s) backwards;
+}
+.moment-stats dd {
+  margin: 0;
+  color: var(--ui-text, #f1f5f9);
+  font: 700 1.05rem var(--mono);
+}
+.moment-stats dt {
+  color: var(--ui-muted, #94a3b8);
+  font-size: 0.74rem;
+}
+@keyframes moment-stat {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+}
+
+/* Gedrückt halten: Fläche füllt sich von links, Ring läuft voll, Knopf zittert stärker */
+.moment-hold {
+  --p: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.08);
+  color: #fde68a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color 0.2s, box-shadow 0.3s;
+}
+.moment-hold:hover { border-color: #fbbf24; box-shadow: 0 0 22px rgba(251, 191, 36, 0.2); }
+.moment-hold:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+.moment-hold-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.35), rgba(251, 191, 36, 0.6));
+  transform: scaleX(var(--p));
+  transform-origin: left;
+}
+.moment-hold.is-dropping .moment-hold-fill,
+.moment-hold.is-dropping .moment-ring-fill { transition: transform 0.35s ease, stroke-dashoffset 0.35s ease; }
+.moment-ring { position: relative; width: 26px; height: 26px; flex: none; transform: rotate(-90deg); }
+.moment-ring circle { fill: none; stroke-width: 4; }
+.moment-ring-bg { stroke: rgba(251, 191, 36, 0.25); }
+.moment-ring-fill { stroke: #fbbf24; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p) * 100); stroke-linecap: round; }
+.moment-hold-label { position: relative; }
+.moment-hold.is-holding {
+  box-shadow: 0 0 calc(10px + var(--p) * 40px) rgba(251, 191, 36, calc(0.2 + var(--p) * 0.4));
+  animation: moment-shake 0.11s linear infinite;
+}
+.moment-hold.is-done {
+  --p: 1;
+  border-color: #fde68a;
+  color: #1a1204;
+  box-shadow: 0 0 60px rgba(251, 191, 36, 0.7);
+  cursor: default;
+}
+.moment-hold.is-done .moment-hold-fill { background: #fbbf24; }
+@keyframes moment-shake {
+  0%, 100% { translate: 0 0; }
+  25% { translate: calc(var(--p) * 1.6px) calc(var(--p) * -0.8px); }
+  75% { translate: calc(var(--p) * -1.6px) calc(var(--p) * 0.8px); }
+}
+.moment-note {
+  margin: -4px 0 0;
+  color: var(--ui-muted, #94a3b8);
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+/* Stimmung: das Spiel dunkelt ab, nur die Hauptsache (V3, Rack) bleibt im Licht.
+   Beim Halten zieht sich das Licht enger zusammen (--hold) */
+.moment-dim {
+  --hold: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 1; /* über dem Spiel, unter der Fensterspalte (z-index 2) und dem Aktionsmenü */
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse calc(var(--w, 300px) * (1.6 - var(--hold) * 0.45)) calc(var(--h, 200px) * (1.6 - var(--hold) * 0.45)) at var(--x, 50%) var(--y, 50%),
+    transparent 55%, rgba(2, 4, 10, calc(0.72 + var(--hold) * 0.2)) 100%);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+body.moment-on .moment-dim { opacity: 1; }
+
+/* Vorhang beim Entschluss: Schwarz schließt sich um die Hauptsache */
+.moment-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 1890; /* unter dem Film (1900) */
+  overflow: hidden;
+  pointer-events: auto;
+}
+.moment-curtain i {
+  position: absolute;
+  width: 300vmax;
+  height: 300vmax;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 300vmax #000, inset 0 0 40px 20px #000;
+}
+
+/* Vorbote: Der volle V3 blinkt sanft rot, als stimme etwas nicht */
+body.v3-limit .switch[data-model="v3"] .port-slot.active .link-led,
+body.v3-limit .switch[data-model="v3"] .port-slot.active .act-led {
+  animation: v3-limit 2.4s ease-in-out infinite;
+}
+@keyframes v3-limit {
+  0%, 100% { background: #3b0f16; box-shadow: none; }
+  50% { background: #f43f5e; box-shadow: 0 0 8px #f43f5e; }
+}
+/* ... und der Knopf "Basis" ruft */
+#dock-base.is-calling { animation: base-calling 2.4s ease-in-out infinite; }
+@keyframes base-calling {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.28), 0 0 22px rgba(251, 191, 36, 0.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.v3-limit .switch[data-model="v3"] .port-slot.active .link-led,
+  body.v3-limit .switch[data-model="v3"] .port-slot.active .act-led { animation: none; background: #f43f5e; box-shadow: 0 0 6px #f43f5e; }
+  #dock-base.is-calling { animation: none; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.5); }
+  .moment-stats div, .moment-hold.is-holding { animation: none; }
+}
+/* =========================================================
+   Hauptmenü / Startbildschirm (startbild.js)
+   Eigene Szene über dem Spiel: dunkles Navy mit weichem Licht von links
+   oben, Boden mit feinem Raster, das Rack steht auf einem Lichtkegel und
+   spiegelt sich. Rechts Logo, Untertitel und Knöpfe in einer Spalte.
+   Zustände: is-on (Ton an, Rack fährt hoch), show-hint, is-leaving.
+   Größen hängen an --u (1 Einheit, wächst mit dem Fenster).
+   ========================================================= */
+.startup {
+  --u: clamp(0.7px, 0.055vw + 0.03vh, 1.3px);
+  --line: rgba(148, 178, 214, 0.14);
+  --ink: #eaf2fb;
+  --ink-2: #93a4bd;
+  --accent: #2dd4bf;
+  --accent-2: #22d3ee;
+  position: fixed; inset: 0; z-index: 10000; overflow: hidden;
+  font-family: var(--sans); color: var(--ink); background: #04070d;
+  animation: startup-fade 0.9s ease both;
+}
+.startup-on .modal { z-index: 10001; } /* Einstellungen vom Hauptmenü aus liegen darüber */
+@keyframes startup-fade { from { opacity: 0; } }
+
+/* ---------- Hintergrund: Licht, Boden, Abtastlinie, Vignette ---------- */
+.startup-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #070c17 0%, #0a1222 52%, #060a13 100%); }
+.startup-light { position: absolute; border-radius: 50%; filter: blur(60px); will-change: transform; }
+.startup-light.is-a { left: 6%; top: -18%; width: 62vw; height: 62vw; background: radial-gradient(closest-side, rgba(45, 212, 191, 0.13), transparent 70%); animation: startup-drift-a 26s ease-in-out infinite alternate; }
+.startup-light.is-b { right: -12%; top: 18%; width: 52vw; height: 52vw; background: radial-gradient(closest-side, rgba(56, 120, 220, 0.12), transparent 70%); animation: startup-drift-b 32s ease-in-out infinite alternate; }
+@keyframes startup-drift-a { to { transform: translate(6vw, 5vh) scale(1.08); } }
+@keyframes startup-drift-b { to { transform: translate(-5vw, -4vh) scale(0.94); } }
+.startup-floor { position: absolute; left: -20%; right: -20%; bottom: -6%; height: 46%;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px; transform: perspective(520px) rotateX(62deg); transform-origin: 50% 100%;
+  -webkit-mask: linear-gradient(0deg, #000 10%, transparent 78%); mask: linear-gradient(0deg, #000 10%, transparent 78%);
+  opacity: 0.55; animation: startup-floor 14s linear infinite; }
+@keyframes startup-floor { to { background-position: 0 64px, 0 0; } }
+.startup-scan { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.22), transparent); animation: startup-scan 9s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+@keyframes startup-scan { 0% { transform: translateY(-2vh); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(102vh); opacity: 0; } }
+.startup-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 85% 75% at 50% 48%, transparent 55%, rgba(1, 3, 8, 0.75)); }
+
+/* ---------- Bühne: zwei Spalten, gemeinsame Mitte ---------- */
+.startup-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: calc(70 * var(--u));
+  width: min(1240px, 90vw); height: 100%; margin: 0 auto; padding: calc(40 * var(--u)) 0 calc(90 * var(--u)); }
+
+/* ---------- Rack links ---------- */
+.startup-left { position: relative; display: grid; justify-items: center; align-self: center; margin-top: calc(110 * var(--u)); animation: startup-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both; }
+@keyframes startup-rise { from { opacity: 0; transform: translateY(calc(40 * var(--u))); } }
+.startup-pool { position: absolute; left: 50%; bottom: calc(92 * var(--u)); width: calc(460 * var(--u)); height: calc(120 * var(--u)); translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(45, 212, 191, 0.22), rgba(34, 211, 238, 0.06) 60%, transparent); filter: blur(4px); transition: opacity 1s ease; opacity: 0.55; }
+.startup.is-on .startup-pool { opacity: 1; }
+.startup-lean { position: relative; z-index: 1; transform-origin: 50% 100%; transition: rotate 0.6s cubic-bezier(0.34, 1.4, 0.64, 1); }
+.startup-lean.is-leaning { rotate: 2.5deg; }
+.startup-rack { width: calc(330 * var(--u)); transform-origin: 50% 100%; cursor: pointer; outline: none; animation: startup-breathe 3.4s ease-in-out infinite; }
+.startup-rack svg, .startup-mirror svg { display: block; width: 100%; height: auto; }
+.startup-rack svg { filter: drop-shadow(calc(-18 * var(--u)) calc(26 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.55)); }
+@keyframes startup-breathe { 50% { scale: 1.012 0.988; } }
+.startup-mirror { width: calc(330 * var(--u)); height: calc(150 * var(--u)); margin-top: calc(2 * var(--u)); overflow: hidden; transform: scaleY(-1); opacity: 0.16; pointer-events: none;
+  -webkit-mask: linear-gradient(0deg, #000, transparent 75%); mask: linear-gradient(0deg, #000, transparent 75%); }
+.startup-mirror svg { margin-top: calc(-310 * var(--u)); } /* nur der untere Teil des Racks spiegelt sich */
+.startup-hint { position: absolute; bottom: calc(-6 * var(--u)); margin: 0; font: 500 calc(13 * var(--u)) var(--mono); letter-spacing: 0.08em; color: var(--ink-2); opacity: 0; transition: opacity 0.8s ease; }
+.startup.show-hint .startup-hint { opacity: 0.85; animation: startup-pulse 2.4s ease-in-out infinite; }
+@keyframes startup-pulse { 50% { opacity: 0.35; } }
+/* LEDs: Standby (eine atmet), nach dem Hochfahren von unten nach oben an, jede im eigenen Takt */
+.startup-led { fill: #13202f; transition: fill 0.25s ease calc(var(--i) * 0.16s + 0.1s); }
+.startup-led.is-power { fill: #173041; }
+.startup-unit:last-of-type .startup-led.is-power { animation: startup-standby 3s ease-in-out infinite; }
+@keyframes startup-standby { 50% { fill: #1d6b73; } }
+.startup.is-on .startup-led.is-power { fill: var(--accent); animation: none; }
+.startup.is-on .startup-led.is-act { fill: #5eead4; animation: startup-blink var(--d) steps(1) var(--o) infinite; }
+.startup.is-on .startup-led.is-port { fill: #34d399; animation: startup-blink calc(var(--d) * 0.6) steps(1) var(--o) infinite; }
+@keyframes startup-blink { 0%, 61% { opacity: 1; } 62%, 70% { opacity: 0.15; } 71%, 83% { opacity: 1; } 84%, 88% { opacity: 0.3; } }
+.startup-unit > rect:first-child { filter: brightness(0.75); transition: filter 0.4s ease calc(var(--i) * 0.16s); }
+.startup.is-on .startup-unit > rect:first-child { filter: none; }
+.startup-bit { position: fixed; z-index: 3; font: 700 calc(15 * var(--u)) var(--mono); color: #7dd3fc; pointer-events: none; }
+
+/* ---------- Rechte Spalte: Logo, Text, Knöpfe ---------- */
+.startup-right { position: relative; display: flex; flex-direction: column; align-items: flex-start; max-width: calc(440 * var(--u)); }
+.startup-right > * { animation: startup-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.startup-eyebrow { animation-delay: 0.35s; }
+.startup-logo { animation-delay: 0.45s; }
+.startup-tagline { animation-delay: 0.55s; }
+.startup-menu, .startup-confirm { animation-delay: 0.65s; }
+@keyframes startup-in { from { opacity: 0; transform: translateY(calc(14 * var(--u))); } }
+.startup-eyebrow { display: flex; align-items: center; gap: calc(12 * var(--u)); margin: 0 0 calc(16 * var(--u)); font: 600 calc(12 * var(--u)) var(--mono); letter-spacing: 0.32em; text-transform: uppercase; color: var(--accent); }
+.startup-eyebrow span { width: calc(28 * var(--u)); height: 1px; background: var(--accent); }
+.startup-logo { position: relative; margin: 0; font: 800 calc(76 * var(--u)) / 0.95 var(--sans); letter-spacing: 0.02em; color: #9fb2cb;
+  background: linear-gradient(100deg, #8ea2bd 0%, #dfe9f6 45%, #8ea2bd 60%, #8ea2bd 100%); background-size: 250% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: startup-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both, startup-shine 2.4s ease 1.3s both; }
+.startup-logo span { color: var(--ink); -webkit-text-fill-color: var(--ink); }
+@keyframes startup-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.startup-tagline { margin: calc(18 * var(--u)) 0 calc(44 * var(--u)); padding-left: calc(14 * var(--u)); border-left: 2px solid rgba(45, 212, 191, 0.5); font-size: calc(16 * var(--u)); line-height: 1.5; color: var(--ink-2); }
+
+.startup-menu { display: flex; flex-direction: column; gap: calc(12 * var(--u)); width: calc(400 * var(--u)); }
+.startup-menu[hidden], .startup-confirm[hidden], .startup-sub[hidden] { display: none; }
+.startup-btn { position: relative; display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--u)); width: 100%;
+  padding: calc(16 * var(--u)) calc(22 * var(--u)); border: 1px solid var(--line); border-radius: calc(12 * var(--u)); overflow: hidden;
+  background: linear-gradient(180deg, rgba(22, 33, 54, 0.82), rgba(12, 19, 33, 0.82)); color: var(--ink); text-align: left; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 calc(10 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.35);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease; }
+.startup-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.07) 50%, transparent 65%); transform: translateX(-120%); transition: transform 0.7s ease; pointer-events: none; }
+.startup-btn-text { display: flex; flex-direction: column; gap: calc(3 * var(--u)); }
+.startup-btn-text b { font: 700 calc(15 * var(--u)) var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
+.startup-btn-text small { font: 500 calc(12.5 * var(--u)) var(--mono); color: var(--ink-2); letter-spacing: 0.01em; }
+.startup-arrow { flex: none; width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; transition: transform 0.25s ease, opacity 0.25s ease; }
+.startup-btn:hover, .startup-btn:focus-visible { outline: none; transform: translateY(calc(-2 * var(--u))); border-color: rgba(45, 212, 191, 0.45);
+  background: linear-gradient(180deg, rgba(28, 42, 68, 0.9), rgba(15, 24, 41, 0.9)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 calc(14 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(45, 212, 191, 0.12); }
+.startup-btn:hover::before, .startup-btn:focus-visible::before { transform: translateX(120%); }
+.startup-btn:hover .startup-arrow, .startup-btn:focus-visible .startup-arrow { transform: translateX(calc(4 * var(--u))); opacity: 1; }
+.startup-btn:active { transform: translateY(0) scale(0.985); transition-duration: 0.08s; }
+.startup-btn.is-main { border-color: transparent; background: linear-gradient(135deg, #2dd4bf, #22d3ee 55%, #38bdf8); color: #031318;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 40, 50, 0.25), 0 calc(14 * var(--u)) calc(32 * var(--u)) rgba(20, 184, 166, 0.25); }
+.startup-btn.is-main .startup-btn-text small { color: rgba(3, 30, 36, 0.72); }
+.startup-btn.is-main .startup-arrow { opacity: 0.8; }
+.startup-btn.is-main:hover, .startup-btn.is-main:focus-visible { border-color: transparent; background: linear-gradient(135deg, #5eead4, #67e8f9 55%, #7dd3fc);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 calc(18 * var(--u)) calc(38 * var(--u)) rgba(20, 184, 166, 0.32); }
+.startup-btn.is-main::before { background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%); }
+.startup-btn.is-settings.is-open { border-color: rgba(45, 212, 191, 0.35); }
+.startup-btn.is-settings.is-open .startup-arrow { transform: rotate(90deg); }
+.startup-btn.is-danger { border-color: rgba(248, 113, 113, 0.4); color: #fecaca; }
+.startup-btn.is-danger:hover, .startup-btn.is-danger:focus-visible { border-color: #f87171; box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.2), 0 calc(14 * var(--u)) calc(30 * var(--u)) rgba(0, 0, 0, 0.45); }
+.startup-sub { display: flex; gap: calc(10 * var(--u)); padding-left: calc(4 * var(--u)); animation: startup-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.startup-chip { padding: calc(9 * var(--u)) calc(16 * var(--u)); border: 1px solid var(--line); border-radius: 999px; background: rgba(12, 19, 33, 0.8); color: var(--ink); font: 600 calc(13 * var(--u)) var(--sans); cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease; }
+.startup-chip:hover, .startup-chip:focus-visible { outline: none; border-color: rgba(45, 212, 191, 0.5); background: rgba(22, 33, 54, 0.9); }
+.startup-confirm { width: calc(400 * var(--u)); padding: calc(22 * var(--u)); border: 1px solid rgba(248, 113, 113, 0.25); border-radius: calc(14 * var(--u)); background: rgba(24, 12, 18, 0.55); }
+.startup-confirm p { margin: 0 0 calc(18 * var(--u)); font-size: calc(14 * var(--u)); color: var(--ink-2); }
+.startup-confirm p b { display: block; margin-bottom: calc(4 * var(--u)); font-size: calc(18 * var(--u)); color: var(--ink); }
+.startup-confirm-row { display: grid; grid-template-columns: 1fr 1fr; gap: calc(10 * var(--u)); }
+.startup-confirm-row .startup-btn { justify-content: center; padding: calc(13 * var(--u)) calc(12 * var(--u)); }
+.startup-confirm-row .startup-btn-text b { font-size: calc(12 * var(--u)); letter-spacing: 0.08em; }
+
+/* ---------- Fußzeile ---------- */
+.startup-foot { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(20 * var(--u)) 5vw;
+  border-top: 1px solid rgba(148, 178, 214, 0.07); font: 500 calc(12 * var(--u)) var(--mono); color: #5d6f88; letter-spacing: 0.04em; animation: startup-in 0.8s ease 0.9s both; }
+.startup-studio { display: flex; align-items: center; gap: calc(10 * var(--u)); }
+.startup-studio img { width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: 3px; opacity: 0.8; }
+.startup-keys { justify-self: end; }
+.startup-keys kbd { padding: 2px 7px; border: 1px solid #26344d; border-bottom-width: 2px; border-radius: 5px; font: inherit; color: var(--ink-2); }
+
+.startup.is-leaving { pointer-events: none; animation: startup-out 0.7s ease forwards; }
+@keyframes startup-out { to { opacity: 0; transform: scale(1.02); } }
+
+/* Schmale Fenster: Rack über den Knöpfen */
+@media (max-width: 860px) {
+  .startup-stage { grid-template-columns: 1fr; justify-items: center; align-content: center; gap: 24px; padding-bottom: 70px; }
+  .startup-rack, .startup-mirror { width: 190px; }
+  .startup-mirror { display: none; }
+  .startup-right { align-items: center; text-align: center; }
+  .startup-tagline { border: 0; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .startup, .startup *, .startup-right > * { animation: none !important; }
+  .startup-lean, .startup-btn, .startup-btn::before { transition: none; }
+}
+
+/* Halle: Bytero zahlt (baron.js renderByteroOffer), Knopf wie der Kaufknopf, aber in Byteros Grün */
+.product-bytero-btn {
+  position: relative;
+  overflow: hidden;
+  margin-top: 8px;
+  padding: 11px 18px;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(22, 101, 52, 0.55), rgba(20, 83, 45, 0.35));
+  color: #bbf7d0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition: filter 0.2s ease, transform 0.12s ease;
+}
+.product-bytero-btn:hover { filter: brightness(1.15); }
+.product-bytero-btn:active { transform: scale(0.98); }
+.product-bytero-btn[hidden], .product-bytero-note[hidden] { display: none; }
+.product-bytero-btn.is-armed { background: linear-gradient(135deg, #16a34a, #15803d); color: #f0fdf4; }
+.product-bytero-btn.is-armed::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: rgba(240, 253, 244, 0.5);
+  transform-origin: left;
+  animation: offer-arm var(--arm-ms, 4000ms) linear forwards;
+}
+.product-bytero-note { margin: 4px 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--web-muted, #94a3b8); }

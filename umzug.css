@@ -39,21 +39,6 @@
 .film-bar.is-top { top: 0; transform: translateY(-100%); }
 .film-bar.is-bottom { bottom: 0; transform: translateY(100%); }
 
-.film-skip {
-  position: absolute;
-  right: 28px;
-  bottom: calc(4.5 * var(--vh) - 16px);
-  z-index: 21;
-  height: 32px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-  background: rgba(20, 20, 24, 0.6);
-  font: 600 0.8rem var(--sans);
-  color: rgba(255, 255, 255, 0.75);
-  cursor: pointer;
-}
-.film-skip:is(:hover, :focus-visible) { border-color: rgba(255, 255, 255, 0.6); color: #fff; outline: none; }
 
 .film-flash { position: absolute; inset: 0; z-index: 15; background: radial-gradient(circle, #fff 0, #ffe2a6 45%, #f2a93b 100%); pointer-events: none; }
 

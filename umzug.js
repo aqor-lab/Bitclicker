@@ -14,6 +14,8 @@
  * Ankunft zählen sie ab Filmbeginn, danach ab dem jeweiligen Abschnitt.
  * Hinter dem Tor liegt eine Kopie der echten Garage an derselben Stelle.
  * Der Spielstand ist schon vor dem Film gespeichert.
+ * Ton: erzeugte Töne (filmTone) und Aufnahmen aus Sounds/Film (filmFile),
+ * siehe Abschnitt "Ton". Die Hintergrundmusik ruht währenddessen (musik.js).
  * ========================================================= */
 const FILM_DOOR_WAIT = 7000;   // ms ohne Eingabe, dann geht das Tor von allein auf
 const FILM_DOOR_HOLD = 0.42;   // so weit offen, dass es beim Loslassen von selbst weiterläuft
@@ -33,7 +35,157 @@ function filmAt(ms, run) {
   film.anims.push(anim);
 }
 
+// Der ganze Film hält an (z. B. für eine Aufgabe mitten im Film) und läuft
+// danach an derselben Stelle weiter: alle geplanten Animationen und Töne
+// (filmAt) warten. Laufende Musik pausiert, Geräusche laufen weiter, ihr
+// geplantes Ende rückt um die Pause nach hinten.
+function pauseFilm() {
+  film.pausedAt = performance.now();
+  film.paused = film.anims.filter((anim) => anim.playState === 'running');
+  film.paused.forEach((anim) => anim.pause());
+  filmAudio.list.forEach((sound) => { if (!sound.done && sound.bus === 'music') sound.audio.pause(); });
+}
+function resumeFilm() {
+  if (!film.paused) return;
+  const gap = performance.now() - film.pausedAt;
+  film.paused.forEach((anim) => anim.play());
+  film.paused = null;
+  filmAudio.list.forEach((sound) => {
+    if (sound.done) return;
+    sound.endAt += gap;
+    if (sound.bus === 'music') sound.audio.play().catch(() => {});
+  });
+}
+
 const filmFade = (el, from, to, at, dur, easing) => filmAnim(el, [{ opacity: from }, { opacity: to }], at, dur, easing);
+
+/* ---------- Ton ----------
+ * Erzeugte Töne: SOUNDS in ton.js (Namen film...), über filmTone im Takt
+ * des Films. Aufnahmen: Dateien in Sounds/Film, FILM_CUTS sagt, welcher
+ * Ausschnitt einer Datei wofür dient: [Datei, ab Sekunde, Länge, Schleife].
+ * Lautstärke = Regler "Geräusche" × vol (vol über 1 hebt leise Aufnahmen an),
+ * bei bus: 'music' der Regler "Musik" (Filmmusik).
+ * Das Filmende blendet alles aus (stopFilmSounds). */
+const FILM_FILES = {
+  voegel: 'Sounds/Film/voegel.mp3',
+  stadt: 'Sounds/Film/stadt-nacht.mp3',
+  neon: 'Sounds/Film/neonlicht.mp3',
+  tor: 'Sounds/Film/garagentor.mp3',
+  torAuf: 'Sounds/Film/garagentor-auf.mp3',
+  klebeband: 'Sounds/Film/klebeband.mp3',
+  karton: 'Sounds/Film/karton.mp3',
+  musikGarage: 'Sounds/Film/filmmusik-garage.mp3',
+  rollt: 'Sounds/Film/sackkarre-rollt.mp3',
+  schlag1: 'Sounds/Film/rack-schlag-1.mp3',
+  schlag2: 'Sounds/Film/rack-schlag-2.mp3',
+  schlag3: 'Sounds/Film/rack-schlag-3.mp3',
+  hebel: 'Sounds/Film/hebel.mp3',
+  funken: 'Sounds/Film/funken.mp3',
+  tropfen: 'Sounds/Film/keller-tropfen.mp3',
+  musikKeller: 'Sounds/Film/filmmusik-keller.mp3',
+  musikDschungel: 'Sounds/Film/filmmusik-dschungel.mp3',
+};
+const FILM_CUTS = {
+  voegel: ['voegel', 0, 32, true],       // Morgen, läuft bis in die Garage
+  stadt: ['stadt', 9.2, 9],              // Stadt bei Nacht, ein Auto fährt vorbei
+  neon: ['neon', 0, 8.7, true],          // Summen von Scheinwerfer und Lampe
+  karton: ['karton', 0, 0.85],           // Aufprall bei 0,2 s
+  klebeband: ['klebeband', 0.2, 0.55],
+  torKlemmt: ['tor', 1.35, 1.6],         // Schlag bei 0,2 s
+  torRollt: ['tor', 8.1, 4],             // Rollen beim Ziehen
+  torAnschlag: ['tor', 19.9, 1.7],       // oben angekommen, Schlag bei 0,4 s
+  torKnall: ['tor', 26.6, 2.1],          // fällt wieder zu, Schlag bei 0,2 s
+  torAuf: ['torAuf', 1, 4.6],            // rollt von allein hoch
+  musikGarage: ['musikGarage', 0, 24.4], // Filmmusik bis zum Tor (das Stück ist länger)
+  // Kellerfilm
+  rollt: ['rollt', 0.5, 5.8],            // Sackkarre rollt (gleichmäßig ab 0,5 s)
+  schlagGross: ['schlag1', 0, 2.5],      // Schlag sofort, langes Nachscheppern
+  schlagA: ['schlag2', 0.04, 0.95],      // Schlag sofort
+  schlagB: ['schlag3', 0.08, 1.5],       // Schlag bei 0,05 s
+  hebel: ['hebel', 0.15, 0.56],          // Schlag bei 0,05 s
+  funken: ['funken', 0, 2.2],
+  tropfen: ['tropfen', 0, 32.9, true],   // Keller: Tropfen und Raumklang
+  musikKeller: ['musikKeller', 0, 24.3], // Straße und Treppe, am Hebel blendet sie aus
+  musikKellerEnde: ['musikKeller', 13, 11.3], // geht nach dem Hebel weiter, mit eigenem Ausklang
+  // Dschungelfilm
+  musikDschungel: ['musikDschungel', 0, 44], // ganzer Film bis zur Landung im Spiel (das Stück ist länger)
+};
+const filmAudio = { list: [], timer: 0, keyed: {} };
+
+// Startet einen Ausschnitt sofort; gibt den Griff zum Ausblenden zurück
+// to = erste Ziellautstärke (0 bis 1), bus: 'music' = Regler "Musik"
+function playFilmFile(cut, { vol = 1, fadeIn = 0.02, fadeOut = 0.12, rate = 1, dur, to = 1, bus = 'fx' } = {}) {
+  if (!soundCtx || !FILM_CUTS[cut]) return null; // Ton noch nie freigegeben: still
+  const [file, from, len, loop] = FILM_CUTS[cut];
+  const audio = new Audio(FILM_FILES[file]);
+  audio.preload = 'auto';
+  audio.loop = Boolean(loop);
+  audio.preservesPitch = false;
+  audio.playbackRate = rate;
+  audio.volume = 0;
+  audio.currentTime = from;
+  const length = dur ?? len / rate; // in echten Sekunden
+  const sound = { audio, vol, bus, level: 0, target: to, speed: to / Math.max(0.01, fadeIn), fadeOut, endAt: performance.now() + length * 1000, done: false };
+  audio.play().catch(() => {});
+  filmAudio.list.push(sound);
+  if (!filmAudio.timer) filmAudio.timer = setInterval(tickFilmAudio, 30);
+  return sound;
+}
+
+function fadeFilmFile(sound, to, secs) {
+  if (!sound || sound.done) return;
+  sound.target = to;
+  sound.speed = 1 / Math.max(0.01, secs);
+}
+
+function tickFilmAudio() {
+  const on = soundCtx && soundSettings.on && !document.hidden;
+  const now = performance.now();
+  filmAudio.list.forEach((sound) => {
+    const gain = on ? toGain(sound.bus === 'music' ? soundSettings.music : soundSettings.fx) : 0;
+    if (!sound.ending && now >= sound.endAt - sound.fadeOut * 1000) {
+      sound.ending = true;
+      fadeFilmFile(sound, 0, sound.fadeOut);
+    }
+    sound.level += Math.sign(sound.target - sound.level) * Math.min(Math.abs(sound.target - sound.level), 0.03 * sound.speed);
+    sound.audio.volume = Math.max(0, Math.min(1, gain * sound.vol * sound.level));
+    if (sound.target === 0 && sound.level <= 0 && (sound.ending || now >= sound.endAt || sound.stopped)) {
+      sound.done = true;
+      sound.audio.pause();
+      sound.audio.removeAttribute('src');
+    }
+  });
+  filmAudio.list = filmAudio.list.filter((sound) => !sound.done);
+  if (!filmAudio.list.length) {
+    clearInterval(filmAudio.timer);
+    filmAudio.timer = 0;
+  }
+}
+
+// Im Takt des Films: Aufnahme (key: später per filmFileFade erreichbar) ...
+function filmFile(at, cut, options, key) {
+  filmAt(at, () => {
+    const sound = playFilmFile(cut, options);
+    if (key) filmAudio.keyed[key] = sound;
+  });
+}
+function filmFileFade(at, key, to, secs) {
+  filmAt(at, () => fadeFilmFile(filmAudio.keyed[key], to, secs));
+}
+// ... oder erzeugter Ton aus ton.js
+function filmTone(at, name, amount) {
+  filmAt(at, () => playSound(name, amount));
+}
+
+function stopFilmSounds(secs) {
+  if (film.drone) film.drone.stop(secs); // Brummen beim Kellerhebel
+  film.drone = null;
+  filmAudio.list.forEach((sound) => {
+    sound.stopped = true;
+    fadeFilmFile(sound, 0, secs);
+  });
+  filmAudio.keyed = {};
+}
 
 // Fester Zufall: der Film sieht jedes Mal gleich aus
 function filmRandom(seed) {
@@ -246,7 +398,7 @@ function filmCamera(scale, lift = 0) {
  * Leinwand für einen Film aufspannen (auch umzug-keller.js). Gibt cover zurück:
  * aufrufen, sobald das Bild verdeckt ist.
  * onCovered: Bild ist verdeckt, das Spiel dahinter darf den Standort wechseln
- * done:      Film vorbei (auch nach "Überspringen") */
+ * done:      Film vorbei. Überspringen gibt es nicht: Umzüge sind große Momente */
 function openFilm(label, { onCovered, done }) {
   const el = document.createElement('div');
   el.className = 'film';
@@ -265,11 +417,9 @@ function openFilm(label, { onCovered, done }) {
   const keys = (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab' || /^F\d/.test(event.key)) return;
     const isGo = event.key === 'Enter' || event.key === ' ';
-    if (isGo && event.target instanceof Element && event.target.closest('.film-skip')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.key === 'Escape') film.finish(450);
-    else if (isGo && film.openDoor) film.openDoor();
+    if (isGo && film.openDoor) film.openDoor(); // Tor öffnen; sonst schluckt der Film alle Tasten
   };
   window.addEventListener('keydown', keys, true);
   window.addEventListener('resize', updateFilmScale);
@@ -282,7 +432,9 @@ function openFilm(label, { onCovered, done }) {
       film.finish = () => {}; // nur einmal
       film.openDoor = null;
       clearTimeout(film.doorTimer);
+      clearInterval(film.loop); // z. B. Rotor, solange der Dschungelfilm aufs Einhängen wartet
       film.anims.forEach((anim) => { anim.onfinish = null; });
+      stopFilmSounds(Math.max(0.15, fadeMs / 1000));
       cover();
       window.removeEventListener('keydown', keys, true);
       window.removeEventListener('resize', updateFilmScale);
@@ -304,16 +456,14 @@ function openFilm(label, { onCovered, done }) {
 const filmTitleHtml = (title, sub) => `<div class="film-veil film-hide"></div>
       <div class="film-title"><h2 class="film-title-main" aria-label="${title}">${[...title].map((c) => `<i class="film-hide" aria-hidden="true">${c}</i>`).join('')}</h2><span class="film-title-line film-hide"></span><p class="film-title-sub film-hide">${sub}</p></div>`;
 
-// Kinobalken und "Überspringen" kommen herein
+// Kinobalken kommen herein
 function startFilmFrame(q) {
-  q('.film-skip').addEventListener('click', () => film.finish(450));
   filmAnim(q('.film-bar.is-top'), [{ transform: 'translateY(-100%)' }, { transform: 'none' }], 300, 1100, FILM_OUT);
   filmAnim(q('.film-bar.is-bottom'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], 300, 1100, FILM_OUT);
-  filmFade(q('.film-skip'), 0, 1, 1200, 600);
 }
 const FILM_FRAME = `<div class="film-flash film-hide"></div>
     <span class="film-bar is-top"></span><span class="film-bar is-bottom"></span>
-    <button class="film-skip film-hide" type="button">Überspringen</button>`;
+`;
 
 function playMoveFilm(shot, hooks) {
   const cover = openFilm('Umzug in deine erste Garage', hooks);
@@ -358,6 +508,9 @@ function playMoveFilm(shot, hooks) {
   startFilmFrame(q);
   playFilmFarewell(q, shot);
   playFilmSale(q);
+  // Filmmusik: beginnt leise, wird bis zur Ankunft immer lauter, blendet vor dem Tor aus
+  filmFile(0, 'musikGarage', { bus: 'music', vol: 2, to: 0.3, fadeIn: 1.5, fadeOut: 3 }, 'musik');
+  filmFileFade(1500, 'musik', 1, 26); // von 30 % auf voll in etwa 18 s
   filmAt(2000, cover);
   filmAt(13350, () => {
     scene('room').remove();
@@ -378,6 +531,7 @@ function playMoveFilm(shot, hooks) {
 function playFilmTitleCard(cover, title = 'KAPITEL 2', sub = 'Deine erste Basis') {
   film.el.innerHTML = `<div class="film-scene film-room"></div><div class="film-title"><h2 class="film-title-main"><i>${title}</i></h2><span class="film-title-line"></span><p class="film-title-sub">${sub}</p></div>`;
   filmFade(film.el, 0, 1, 0, 400);
+  filmTone(300, 'filmBoom');
   filmAt(450, cover);
   filmAt(3200, () => film.finish(500));
 }
@@ -399,6 +553,9 @@ function playFilmFarewell(q, shot) {
     filmAnim(q(name), [{ opacity: 0 }, { opacity: 0.9, offset: 0.12 }, { opacity: 0.2, offset: 0.2 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }], 1000, 900, 'linear');
   });
   filmFade(q('.film-aura'), 0, 1, 900, 1200);
+  filmTone(1000, 'filmSpot');
+  filmFile(1000, 'neon', { vol: 2.5, fadeIn: 0.05, dur: 12.2, fadeOut: 0.3 }); // Summen des Scheinwerfers
+  shot.stats.forEach((_, i) => filmTone(2400 + i * 1350, 'filmStat'));
   const thanks = q('.film-thanks');
   filmAnim(thanks, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 1700, 900, FILM_OUT);
   filmFade(thanks, 1, 0, 6300, 500);
@@ -411,7 +568,10 @@ function playFilmFarewell(q, shot) {
     ], 2300 + i * 1350, 1450, 'linear');
   });
   // Lichter gehen Port für Port aus, zuletzt Anzeige und Power-LED
-  [...wrap.querySelectorAll('.port-slot:not([hidden]), .sfp-slot')].forEach((slot, i) => {
+  const slots = [...wrap.querySelectorAll('.port-slot:not([hidden]), .sfp-slot')];
+  filmTone(5000, 'filmPorts', slots.length);
+  filmTone(6250, 'filmPowerOff');
+  slots.forEach((slot, i) => {
     const at = 5000 + i * 46;
     slot.querySelectorAll('[class*="led"]:not(.led-caption)').forEach((led) => filmFade(led, 1, 0.06, at, 190));
     filmAnim(slot, [{ filter: 'brightness(1.6)' }, { filter: 'brightness(0.5)' }], at, 260);
@@ -440,6 +600,9 @@ function playFilmSale(q) {
     { transform: 'translateY(620px)', easing: FILM_OUT }, { transform: 'none', offset: 0.45 }, { transform: 'none', offset: 0.83, easing: 'ease-out' },
     { transform: 'translateY(14px)', offset: 0.9, easing: 'ease-in-out' }, { transform: 'none' },
   ], 7000, 1850, 'linear'));
+  filmTone(7000, 'filmWhooshUp');
+  filmFile(7640, 'karton', { vol: 0.5 });            // Karton setzt auf
+  filmFile(8360, 'karton', { vol: 1, rate: 0.85 });  // der V3 plumpst hinein
   filmAnim(q('.film-switch'), [
     { transform: 'translate(-36px, -14px) scale(1.1)', easing: 'ease-out' },
     { transform: 'translate(0px, -70px) scale(1)', offset: 0.5, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
@@ -449,11 +612,13 @@ function playFilmSale(q) {
     lid.style.transformOrigin = i ? '900px 0' : '0 0';
     lid.style.transform = 'scaleX(0)';
     filmAnim(lid, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 8700 + i * 130, 330, 'cubic-bezier(0.5, 0, 0.6, 1)');
+    filmTone(8780 + i * 130, 'filmFlap');
   });
   const tape = q('.film-tape');
   tape.style.transformOrigin = '450px -46px';
   tape.style.transform = 'scaleY(0)';
   filmAnim(tape, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 9230, 300, FILM_OUT);
+  filmFile(9150, 'klebeband', { vol: 1.2 });
   const stamp = q('.film-stamp');
   stamp.style.transformOrigin = '450px 182px';
   stamp.style.opacity = 0;
@@ -461,6 +626,12 @@ function playFilmSale(q) {
   // Der Schlag geht durch Karton und Kamera
   boxes.forEach((box) => filmAnim(box, [{ transform: 'none' }, { transform: 'translateY(16px) scale(1.012, 0.965)', offset: 0.2 }, { transform: 'translateY(-5px)', offset: 0.55 }, { transform: 'none' }], 9850, 380));
   shakeFilm(q('[data-scene="room"]'), 9850, 9);
+  filmTone(9850, 'filmStamp');
+  filmTone(10050, 'filmGems');
+  filmTone(10450, 'filmWhooshDown');
+  filmTone(11650, 'filmGemClicks');
+  filmTone(11650, 'filmKey');
+  filmTone(12750, 'filmFlash');
   [...boxes, q('.film-switch')].forEach((node, i) => filmAnim(node, i < 2
     ? [{ transform: 'none', opacity: 1 }, { transform: 'translateY(40px) scale(0.96)', opacity: 1, offset: 0.2 }, { transform: 'translateY(560px) scale(0.9)', opacity: 0 }]
     : [{ opacity: 0 }, { opacity: 0 }], 10450, 900, 'ease-in'));
@@ -512,6 +683,11 @@ function playFilmDrive(q) {
   const rnd = filmRandom(9);
   q('.film-stars').innerHTML = Array.from({ length: 110 }, () => `<circle cx="${(rnd() * 1600).toFixed(0)}" cy="${(rnd() * 430).toFixed(0)}" r="${(0.6 + rnd() * 1.4).toFixed(1)}" fill="#fff" opacity="${(0.3 + rnd() * 0.7).toFixed(2)}"/>`).join('');
   const slide = (name, px) => filmAnim(q(name), [{ transform: 'none' }, { transform: `translateX(${-px}px)` }], start, dur, 'linear');
+  // Ton: Stadt bei Nacht, der Pick-up zieht vorbei, mit dem Morgen kommen die Vögel
+  filmTone(start, 'filmDrive');
+  filmFile(start, 'stadt', { vol: 1.6, fadeIn: 0.8, fadeOut: 0.5 }, 'stadt');
+  filmFileFade(start + 3800, 'stadt', 0, 3);
+  filmFile(start + 2500, 'voegel', { vol: 2.5, fadeIn: 3, dur: 600 }, 'voegel');
   slide('.film-far', 260);
   slide('.film-mid', 1300);
   slide('.film-near', 5200);
@@ -543,6 +719,8 @@ function startFilmArrival(q) {
     { opacity: 0, transform: 'translateX(-70%)', easing: 'cubic-bezier(0.2, 0.6, 0.3, 1)' }, { opacity: 1, transform: 'none', offset: 0.62 },
     { opacity: 1, transform: 'none', offset: 0.86 }, { opacity: 0.35, transform: 'none', offset: 0.88 }, { opacity: 0.8, transform: 'none', offset: 0.91 }, { opacity: 0.45, transform: 'none' },
   ], 300, 3000, 'linear');
+  filmTone(1450, 'filmEngineOff'); // stottert bei 2,85 s, wenn die Scheinwerfer flackern
+  filmTone(2950, 'filmFlicker');
   filmAt(3500, () => askForDoor(q));
 }
 
@@ -551,7 +729,7 @@ function askForDoor(q) {
   const prompt = q('.film-prompt');
   const gap = q('.film-gap');
   const spill = q('.film-spill');
-  const view = { p: 0, from: 0, startY: 0, held: false, moved: 0, loose: false, open: false };
+  const view = { p: 0, from: 0, startY: 0, held: false, moved: 0, loose: false, open: false, roll: null, rollAt: 0, rollP: 0, rollTimer: 0 };
   const up = (p) => `translateY(${(-p * 101).toFixed(2)}%)`;
   const setDoor = (p) => {
     view.p = p;
@@ -563,6 +741,21 @@ function askForDoor(q) {
   const wait = () => {
     clearTimeout(film.doorTimer);
     film.doorTimer = setTimeout(open, FILM_DOOR_WAIT);
+  };
+  // Beim Ziehen rollt das Tor hörbar, lauter je schneller; steht die Hand still, verstummt es
+  const rollSound = () => {
+    const now = performance.now();
+    const speed = Math.abs(view.p - view.rollP) / Math.max(0.016, (now - view.rollAt) / 1000);
+    view.rollP = view.p;
+    view.rollAt = now;
+    if (!view.roll || view.roll.done || view.roll.ending) view.roll = playFilmFile('torRollt', { vol: 0.9, fadeIn: 0.08, fadeOut: 0.2 });
+    fadeFilmFile(view.roll, Math.min(1, 0.25 + speed * 0.9), 0.08);
+    clearTimeout(view.rollTimer);
+    view.rollTimer = setTimeout(() => fadeFilmFile(view.roll, 0, 0.15), 90);
+  };
+  const stopRoll = () => {
+    clearTimeout(view.rollTimer);
+    fadeFilmFile(view.roll, 0, 0.12);
   };
   const rattle = (px) => {
     shakeFilm(q('[data-scene="garage"]'), 0, px);
@@ -577,15 +770,19 @@ function askForDoor(q) {
     film.el.classList.remove('is-asking');
     filmFade(prompt, 1, 0, 0, 250);
     rattle(5);
+    stopRoll();
     const p = view.p;
     // Ganz zu: erst klemmt es kurz, dann rollt es hoch
     const stuck = p < 0.1;
     const dur = stuck ? 2100 : 1250;
+    if (stuck) playFilmFile('torKlemmt', { vol: 0.6 });
+    filmFile(stuck ? 450 : 0, 'torAuf', { vol: 1.1, rate: 1.2, dur: (stuck ? dur - 450 : dur) / 1000, fadeOut: 0.25 });
     const roll = filmAnim(door, stuck
       ? [{ transform: up(p) }, { transform: up(0.07), offset: 0.14 }, { transform: up(0.045), offset: 0.26, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' }, { transform: up(1) }]
       : [{ transform: up(p), easing: 'cubic-bezier(0.3, 0.2, 0.2, 1)' }, { transform: up(1) }], 0, dur, 'linear');
     filmFade(gap, gap.style.opacity || 0, 0, 0, dur * 0.4);
     filmFade(spill, spill.style.opacity || 0, 1, dur * 0.25, dur * 0.6);
+    filmFile(dur - 400, 'torAnschlag', { vol: 1 }); // Schlag bei 0,4 s = oben
     roll.onfinish = () => {
       rattle(7);
       playFilmFinale(q);
@@ -607,13 +804,16 @@ function askForDoor(q) {
     if (!view.loose && pull > 0.13) {
       view.loose = true;
       rattle(5);
+      playFilmFile('torKlemmt', { vol: 0.45 });
     }
     setDoor(Math.min(0.98, Math.max(0, view.loose ? pull : pull * 0.3)));
+    if (view.loose) rollSound();
   });
   const release = () => {
     if (!view.held) return;
     view.held = false;
     door.classList.remove('is-held');
+    stopRoll();
     if (view.open) return;
     if (view.moved < 6 || view.p >= FILM_DOOR_HOLD) {
       open();
@@ -624,7 +824,10 @@ function askForDoor(q) {
     setDoor(0);
     view.loose = false;
     if (from > 0.02) {
-      const fall = door.animate([{ transform: up(from), easing: 'ease-in' }, { transform: 'none', offset: 0.6, easing: 'ease-out' }, { transform: up(0.025), offset: 0.8, easing: 'ease-in' }, { transform: 'none' }], { duration: 300 + from * 500 });
+      const fallMs = 300 + from * 500;
+      const fall = door.animate([{ transform: up(from), easing: 'ease-in' }, { transform: 'none', offset: 0.6, easing: 'ease-out' }, { transform: up(0.025), offset: 0.8, easing: 'ease-in' }, { transform: 'none' }], { duration: fallMs });
+      // unten knallt es (Schlag der Aufnahme bei 0,2 s)
+      setTimeout(() => { if (film.openDoor) playFilmFile('torKnall', { vol: 0.35 + from * 0.8 }); }, Math.max(0, fallMs * 0.6 - 200));
       fall.onfinish = () => { if (film.openDoor) rattle(4); };
     }
     wait();
@@ -659,6 +862,11 @@ function playFilmFinale(q) {
   const garage = q('.film-inside .garage');
   garage.classList.remove('is-opening');
   garage.classList.add('is-light-on'); // Lampe flackert an
+  filmTone(0, 'filmFlicker');
+  filmTone(220, 'filmFlicker');
+  filmFile(0, 'neon', { vol: 3, fadeIn: 0.1, dur: 3.4, fadeOut: 0.5 });
+  filmFileFade(650, 'voegel', 0, 1.6);
+  filmTone(650, 'filmWhooshIn');
   filmAnim(film.set, [{ transform: filmCamera(near) }, { transform: filmCamera(fill) }], 650, 2500, 'cubic-bezier(0.7, 0, 0.25, 1)');
   filmFade(q('.film-lights'), 0.45, 0, 700, 900);
   filmFade(q('.film-spill'), 1, 0, 1500, 900);
@@ -676,9 +884,13 @@ function landFilm(q, fill, start) {
   const t = (ms) => start - 3150 + ms;
   filmFade(q('.film-veil'), 0, 1, t(2700), 700);
   film.el.querySelectorAll('.film-title-main i').forEach((letter, i) => {
+    if (letter.textContent.trim()) filmTone(t(3440) + i * 75, 'filmLetter'); // landet nach etwa 290 ms
     filmAnim(letter, [{ opacity: 0, transform: 'scale(2.6)', filter: 'blur(14px)' }, { opacity: 1, transform: 'scale(0.97)', filter: 'blur(0px)', offset: 0.7 }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }], t(3150) + i * 75, 480, 'cubic-bezier(0.6, 0, 0.3, 1)');
   });
   shakeFilm(q('.film-title'), t(3950), 6);
+  filmTone(t(3950), 'filmBoom');
+  filmTone(t(4100), 'filmShimmer');
+  filmTone(t(6700), 'filmLand');
   filmAnim(q('.film-title-line'), [{ opacity: 0, transform: 'scaleX(0)' }, { opacity: 1, transform: 'none' }], t(4100), 900, FILM_OUT);
   filmAnim(q('.film-title-sub'), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], t(4350), 900, FILM_OUT);
   filmAnim(q('.film-title'), [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.06)' }], t(6500), 800, 'ease-in');
@@ -688,7 +900,6 @@ function landFilm(q, fill, start) {
   filmAnim(q('.film-outside'), [{ backgroundColor: '#15131c' }, { backgroundColor: 'rgba(21, 19, 28, 0)' }], t(7000), 1400, 'ease-in-out');
   filmAnim(q('.film-bar.is-top'), [{ transform: 'none' }, { transform: 'translateY(-100%)' }], t(6900), 1000, FILM_EASE);
   filmAnim(q('.film-bar.is-bottom'), [{ transform: 'none' }, { transform: 'translateY(100%)' }], t(6900), 1000, FILM_EASE);
-  filmFade(q('.film-skip'), 1, 0, t(6300), 400);
   filmAt(t(7500), () => q('.film-inside').classList.add('is-game'));
   filmAt(t(8650), () => film.finish(350));
 }

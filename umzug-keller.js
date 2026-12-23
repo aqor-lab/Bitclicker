@@ -129,6 +129,7 @@ function playCellarFilm(hooks) {
   filmAt(1500, cover);
   filmAt(CELLAR_STAIRS_AT, () => next('street', 'stairs'));
   playCellarStairs(q);
+  playCellarSounds();
   filmAt(CELLAR_LEVER_AT, () => {
     next('stairs', 'power');
     askForLever(q, () => {
@@ -147,40 +148,157 @@ function playCellarStreet(q) {
     { opacity: 1, transform: 'none', offset: 0.85 }, { opacity: 0, transform: 'translateY(-14px)' },
   ], i ? 4300 : 600, i ? 2700 : 1900, 'linear'));
   // Sackkarre rollt heran und kippt im Kellerabgang Stufe für Stufe weg
+  // Neigung immer um ein Rad (pivot -1 = hinten, 1 = vorn), damit nichts schwebt
   const cart = q('.keller-street .keller-cart');
-  const at = (x, y, r) => ({ transform: `translate(${x}px, ${y}px) rotate(${r}deg)` });
+  const ground = 742 - CELLAR_WHEEL.y - CELLAR_WHEEL.r; // Räder stehen auf dem Gehweg
+  const at = (x, y, r = 0, pivot = 0) => {
+    const px = pivot * CELLAR_WHEEL.x;
+    const py = CELLAR_WHEEL.r + CELLAR_WHEEL.y;
+    const rad = (r * Math.PI) / 180;
+    const dx = px - (px * Math.cos(rad) - py * Math.sin(rad));
+    const dy = py - (px * Math.sin(rad) + py * Math.cos(rad));
+    return { transform: `translate(${(x + dx).toFixed(1)}px, ${(y + dy).toFixed(1)}px) rotate(${r}deg)` };
+  };
+  const ride = 0.6; // Anteil der Fahrt an der Animation
+  const dur = 3900;
   filmAnim(cart, [
-    { ...at(-260, 742, -7), easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' }, { ...at(1030, 742, -7), offset: 0.6, easing: 'ease-out' }, { ...at(1030, 742, 0), offset: 0.68 },
-    { ...at(1030, 742, 0), offset: 0.74, easing: 'ease-in' }, { ...at(1032, 822, 4), offset: 0.79 }, { ...at(1032, 818, 1), offset: 0.82, easing: 'ease-in' },
-    { ...at(1030, 912, -4), offset: 0.87 }, { ...at(1030, 908, -1), offset: 0.9, easing: 'ease-in' }, at(1030, 1140, 0),
-  ], 3400, 3900, 'linear');
-  q('.keller-street').querySelectorAll('.keller-wheel').forEach((wheel) => filmAnim(wheel, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(1500deg)' }], 3400, 2340, 'cubic-bezier(0.2, 0.6, 0.4, 1)'));
+    { ...at(-260, ground), easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' }, { ...at(1030, ground), offset: ride, easing: 'ease-out' },
+    { ...at(1030, ground, 3, 1), offset: 0.63, easing: 'ease-in-out' }, { ...at(1030, ground, -1, -1), offset: 0.67, easing: 'ease-out' }, { ...at(1030, ground), offset: 0.7 },
+    { ...at(1030, ground), offset: 0.74, easing: 'ease-in' }, { ...at(1030, ground + 80, 3, -1), offset: 0.79, easing: 'ease-out' }, { ...at(1030, ground + 74), offset: 0.82, easing: 'ease-in' },
+    { ...at(1030, ground + 170, -3, 1), offset: 0.87, easing: 'ease-out' }, { ...at(1030, ground + 164), offset: 0.9, easing: 'ease-in' }, at(1030, ground + 420),
+  ], 3400, dur, 'linear');
+  // Räder drehen genau so weit, wie die Karre rollt
+  const turns = ((1030 + 260) / CELLAR_WHEEL.r) * (180 / Math.PI);
+  q('.keller-street').querySelectorAll('.keller-wheel').forEach((wheel) => filmAnim(wheel, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${turns.toFixed(0)}deg)` }], 3400, dur * ride, 'cubic-bezier(0.2, 0.6, 0.4, 1)'));
   filmAnim(q('.film-flash'), [{ opacity: 0, background: '#000' }, { opacity: 1, background: '#000', offset: 0.5 }, { opacity: 0, background: '#000' }], CELLAR_STAIRS_AT - 350, 700, 'linear');
 }
 
 /* ---------- 2. Treppe (7,3 bis 12,3 s) ---------- */
-function playCellarStairs(q) {
+// Räder der Sackkarre: Mitte relativ zur Ladekante (Nullpunkt der Karre)
+const CELLAR_WHEEL = { x: 104, y: -20, r: 20 }; // das Rad-SVG sitzt 18 px über der Ladekante (top: -58px)
+
+// Bahn einer Radmitte über die Treppe: flach rollen, über die Kante kippen,
+// senkrecht fallen. c = "Mühe": Fallen geht schneller als Rollen.
+function getCellarWheelPath() {
   const { n, x, y, w, h } = CELLAR_STEPS;
+  const { r } = CELLAR_WHEEL;
+  const pts = [];
+  const lands = [];
+  const add = (px, py, weight) => {
+    const last = pts[pts.length - 1];
+    const d = last ? Math.hypot(px - last.x, py - last.y) : 0;
+    pts.push({ x: px, y: py, s: last ? last.s + d : 0, c: last ? last.c + d * weight : 0 });
+  };
+  const flat = (from, to, py) => { for (let px = from; px < to; px += 3) add(px, py, 1); };
+  flat(-800, x + w, y - r);
+  for (let i = 1; i <= n; i++) {
+    const edge = x + i * w;
+    const top = y + (i - 1) * h;
+    for (let a = 6; a <= 90; a += 6) add(edge + r * Math.sin((a * Math.PI) / 180), top - r * Math.cos((a * Math.PI) / 180), 0.6);
+    for (let py = top + 3; py < top + h - r; py += 3) add(edge + r, py, 0.2);
+    add(edge + r, top + h - r, 0.2);
+    lands.push(pts[pts.length - 1].s);
+    flat(edge + r + 3, i < n ? edge + w : 2700, top + h - r);
+  }
+  const at = (s) => {
+    let lo = 0;
+    let hi = pts.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].s <= s) lo = mid; else hi = mid; }
+    const a = pts[lo];
+    const b = pts[hi];
+    const k = b.s > a.s ? Math.min(1, Math.max(0, (s - a.s) / (b.s - a.s))) : 0;
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, c: a.c + (b.c - a.c) * k };
+  };
+  return { at, lands };
+}
+
+// Lage der Karre, wenn das hintere Rad bei sb steht: das vordere sitzt genau
+// eine Achsbreite weiter auf der Bahn, daraus folgen Neigung und Nullpunkt
+function getCellarCartPose(path, sb) {
+  const base = CELLAR_WHEEL.x * 2;
+  const back = path.at(sb);
+  let lo = sb;
+  let hi = sb + 400;
+  for (let k = 0; k < 30; k++) {
+    const mid = (lo + hi) / 2;
+    const p = path.at(mid);
+    if (Math.hypot(p.x - back.x, p.y - back.y) < base) lo = mid; else hi = mid;
+  }
+  const front = path.at(hi);
+  const turn = Math.atan2(front.y - back.y, front.x - back.x);
+  const midX = (back.x + front.x) / 2;
+  const midY = (back.y + front.y) / 2;
+  // Radmitte liegt bei (±x, y): Nullpunkt = Mitte der Räder minus gedrehtes (0, y)
+  return { sb, sf: hi, turn, x: midX + CELLAR_WHEEL.y * Math.sin(turn), y: midY - CELLAR_WHEEL.y * Math.cos(turn), c: (back.c + front.c) / 2 };
+}
+
+function playCellarStairs(q) {
+  const { n, y, h } = CELLAR_STEPS;
   const start = CELLAR_STAIRS_AT;
   const roll = 900; // bis zur ersten Kante
   const total = CELLAR_LEVER_AT - start;
   const cart = q('.keller-stairs .keller-cart');
-  const frames = [{ t: 0, x: -300, y, r: -6 }, { t: roll, x: x + w * 0.42, y, r: -6 }];
-  for (let i = 1; i <= n; i++) {
-    const t = roll + i * CELLAR_HOP;
-    const cx = x + w * (i + 0.42);
-    const cy = y + i * h;
-    frames.push({ t: t - CELLAR_HOP * 0.55, x: cx - w * 0.8, y: cy - h, r: -3 }, { t: t - CELLAR_HOP * 0.3, x: cx - w * 0.32, y: cy - h - 14, r: 5 }, { t, x: cx, y: cy, r: i % 2 ? -7 : 6 }, { t: t + CELLAR_HOP * 0.14, x: cx + 2, y: cy - 9, r: i % 2 ? 2 : -2 });
-    shakeFilm(q('.keller-stairs .keller-slot').parentNode.parentNode, start + t, 7 + i);
-    cellarKlonk(q, cx, cy, start + t, i === n ? 'Autsch.' : 'Klonk.');
+  const world = q('.keller-stairs .keller-slot').parentNode.parentNode;
+  const path = getCellarWheelPath();
+  // Lagen in kleinen Schritten des hinteren Rads
+  const poses = [];
+  for (let sb = 200; sb < 3400; sb += 2) {
+    const pose = getCellarCartPose(path, sb);
+    poses.push(pose);
+    if (pose.x > 2150) break;
   }
-  frames.push({ t: total - 750, x: x + w * (n + 0.42) + 6, y: y + n * h, r: -6 }, { t: total, x: 2100, y: y + n * h, r: -7 });
-  filmAnim(cart, frames.map((f) => ({ transform: `translate(${f.x.toFixed(0)}px, ${f.y.toFixed(0)}px) rotate(${f.r}deg)`, offset: f.t / total })), start, total, 'linear');
-  const careful = q('.keller-careful');
+  const firstWhere = (test) => poses.findIndex(test);
+  // Ankerpunkte: wann die Karre wo ist (vorderes Rad landet im Takt von CELLAR_HOP)
+  const anchors = [{ t: 0, i: firstWhere((p) => p.x >= -300) }];
+  path.lands.forEach((s, k) => anchors.push({ t: roll + (k + 1) * CELLAR_HOP, i: firstWhere((p) => p.sf >= s) }));
+  const backDown = firstWhere((p) => p.sb >= path.lands[n - 1]);
+  anchors.push({ t: roll + n * CELLAR_HOP + CELLAR_HOP * 0.55, i: backDown });
+  const rest = firstWhere((p) => p.sb >= path.lands[n - 1] + 30);
+  anchors.push({ t: total - 650, i: rest, ease: (u) => 1 - (1 - u) * (1 - u) });
+  anchors.push({ t: total, i: poses.length - 1, ease: (u) => u * u * u });
+  // Zeit → Lage: zwischen zwei Ankern gleichmäßig nach "Mühe" (Fallen geht schnell)
+  const poseAt = (t) => {
+    let k = 1;
+    while (k < anchors.length - 1 && anchors[k].t < t) k++;
+    const a = anchors[k - 1];
+    const b = anchors[k];
+    const u = (b.ease || ((v) => v))(Math.min(1, Math.max(0, (t - a.t) / (b.t - a.t))));
+    const goal = poses[a.i].c + (poses[b.i].c - poses[a.i].c) * u;
+    let i = a.i;
+    while (i < b.i && poses[i + 1].c <= goal) i++;
+    return poses[i];
+  };
+  const step = 20;
+  const cartFrames = [];
+  const wheelFrames = [[], []];
+  const hits = []; // Aufschläge: { t, front, i, x }
+  const deg = (s) => ((s / CELLAR_WHEEL.r) * 180) / Math.PI;
+  let last = null;
+  for (let t = 0; t <= total; t += step) {
+    const p = poseAt(t);
+    const offset = t / total;
+    cartFrames.push({ transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${((p.turn * 180) / Math.PI).toFixed(2)}deg)`, offset });
+    wheelFrames[0].push({ transform: `rotate(${deg(p.sb).toFixed(0)}deg)`, offset });
+    wheelFrames[1].push({ transform: `rotate(${deg(p.sf).toFixed(0)}deg)`, offset });
+    if (last) {
+      path.lands.forEach((s, k) => {
+        if (last.sf < s && p.sf >= s) hits.push({ t, front: true, i: k + 1, x: p.x });
+        if (last.sb < s && p.sb >= s) hits.push({ t, front: false, i: k + 1, x: p.x });
+      });
+    }
+    last = p;
+  }
+  filmAnim(cart, cartFrames, start, total, 'linear');
+  cart.querySelectorAll('.keller-wheel').forEach((wheel, k) => filmAnim(wheel, wheelFrames[k], start, total, 'linear'));
+  // Aufschlag: vorn laut (Wort, Staub, Wackeln), hinten nur ein kleiner Ruck
+  film.cellarHits = hits.map((hit) => ({ ...hit, t: start + hit.t }));
+  hits.forEach(({ t, front, i, x }) => {
+    shakeFilm(world, start + t, front ? 7 + i : 3 + i * 0.5);
+    if (front) cellarKlonk(q, x + CELLAR_WHEEL.x * 0.6, y + i * h, start + t, i === n ? 'Autsch.' : 'Klonk.');
+  });  const careful = q('.keller-careful');
   filmAnim(careful, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], start + 500, 700, FILM_OUT);
   filmFade(careful, 1, 0, start + total - 900, 400);
 }
-
 // Geräusch als Wort und etwas Staub an der Stufe
 function cellarKlonk(q, x, y, at, text) {
   const slot = q('.keller-stairs .keller-slot');
@@ -200,6 +318,52 @@ function cellarKlonk(q, x, y, at, text) {
   }
 }
 
+/* ---------- Ton (Aufnahmen: FILM_CUTS in umzug.js, erzeugte Töne: ton.js) ---------- */
+// Straße und Treppe; die Aufschläge kommen aus der Bewegung (film.cellarHits)
+function playCellarSounds() {
+  // Lustige Szene: Musik ruhig präsent (vol über 1 hebt sie über den Regler)
+  filmFile(0, 'musikKeller', { bus: 'music', vol: 2.6, to: 0.6, fadeIn: 0.6, fadeOut: 1.8 }, 'musik');
+  filmFileFade(700, 'musik', 1, 2.5);
+  filmFileFade(CELLAR_LEVER_AT - 500, 'musik', 0, 1.8); // am Hebel: nur noch Brummen und Tropfen
+  filmFile(0, 'stadt', { vol: 1.3, fadeIn: 1, dur: 7.2, fadeOut: 1.2 });
+  filmTone(900, 'kellerRich');      // 20. Stock, 4.000.000 Rubys
+  filmTone(2200, 'filmWhooshDown'); // Kamera fährt am Haus herunter
+  // Straße: Karre rollt heran, verschwindet im Abgang
+  filmFile(3400, 'rollt', { vol: 2.5, fadeIn: 0.25, dur: 2.4, fadeOut: 0.7 });
+  filmFile(6480, 'schlagA', { vol: 0.35, rate: 0.8 });
+  filmFile(6740, 'schlagB', { vol: 0.3, rate: 0.75 });
+  // Treppe
+  filmFile(CELLAR_STAIRS_AT, 'tropfen', { vol: 1.6, to: 0.55, fadeIn: 1.5, fadeOut: 1.5 }, 'tropfen');
+  filmFileFade(CELLAR_LEVER_AT, 'tropfen', 1, 1.5);
+  filmFile(CELLAR_STAIRS_AT, 'rollt', { vol: 2.5, fadeIn: 0.3, dur: 1.4, fadeOut: 0.25 });
+  const hits = film.cellarHits || [];
+  const last = hits.reduce((max, hit) => Math.max(max, hit.i), 0);
+  hits.forEach((hit) => {
+    if (hit.front && hit.i === last) {
+      filmFile(hit.t, 'schlagGross', { vol: 1 }); // "Autsch."
+    } else if (hit.front) {
+      const odd = hit.i % 2;
+      filmFile(hit.t - (odd ? 0 : 50), odd ? 'schlagA' : 'schlagB', { vol: 0.5 + hit.i * 0.05, rate: [1, 0.94, 1.06, 0.97, 1.03][hit.i % 5] });
+    } else if (!hits.some((other) => other.front && Math.abs(other.t - hit.t) < 80)) {
+      filmFile(hit.t, 'schlagA', { vol: 0.3, rate: 1.15 }); // Hinterrad allein
+    }
+  });
+  const end = hits.length ? hits[hits.length - 1].t : CELLAR_LEVER_AT - 1000;
+  filmFile(end + 30, 'rollt', { vol: 2, fadeIn: 0.2, dur: 0.9, fadeOut: 0.5 });
+  filmAt(CELLAR_LEVER_AT, () => { if (!film.drone) film.drone = startDrone(); });
+}
+
+// Hebel liegt um: Schlag, Funken, Lampen, Blitz, die Musik kommt zurück
+function playCellarPowerSounds() {
+  playFilmFile('hebel', { vol: 1 });
+  playFilmFile('funken', { vol: 1.1, fadeOut: 0.6 });
+  if (film.drone) film.drone.stop(0.5);
+  film.drone = null;
+  for (let i = 0; i < 6; i++) filmTone(30 + i * 130, 'kellerLed', i);
+  filmTone(1130, 'filmFlash');
+  // endet mit dem Titel: ab dem Einschlag (etwa 5 s) ausblenden, vor der Landung still
+  filmFile(1150, 'musikKellerEnde', { bus: 'music', vol: 2.6, fadeIn: 0.4, dur: 6.3, fadeOut: 2.4 }, 'musik');
+}
 /* ---------- 3. Starkstromhebel ---------- */
 function askForLever(q, onDone) {
   const box = q('.keller-power');
@@ -240,6 +404,7 @@ function askForLever(q, onDone) {
     film.el.classList.remove('is-asking');
     filmFade(prompt, 1, 0, 0, 200);
     slide(1, 120 + (1 - view.p) * 260, () => {
+      playCellarPowerSounds();
       shakeFilm(q('[data-scene="power"]'), 0, 13);
       box.classList.add('is-on');
       cellarSparks(box);
@@ -254,6 +419,7 @@ function askForLever(q, onDone) {
     if (view.on || event.button) return;
     cancelAnimationFrame(view.raf);
     Object.assign(view, { held: true, startY: event.clientY, from: view.p, moved: 0 });
+    playSound('kellerGrab');
     box.setPointerCapture(event.pointerId);
     box.classList.add('is-held');
     clearTimeout(film.doorTimer);
@@ -319,6 +485,10 @@ function playCellarArrival(q) {
   const fill = Math.max(window.innerWidth / rect.w, window.innerHeight / rect.h) * 1.08;
   film.set.style.transform = filmCamera(fill);
   filmAnim(film.set, [{ transform: filmCamera(fill * 1.14) }, { transform: filmCamera(fill) }], 0, 2600, 'ease-out');
+  filmTone(250, 'filmFlicker');
+  filmTone(470, 'filmFlicker');
+  filmFile(250, 'neon', { vol: 2.5, fadeIn: 0.1, dur: 2.2, fadeOut: 0.6 });
+  filmFileFade(2000, 'tropfen', 0.3, 2);
   filmAt(250, () => {
     cellar.classList.remove('is-opening');
     cellar.classList.add('is-light-on'); // Röhren flackern an

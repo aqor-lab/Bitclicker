@@ -1,0 +1,261 @@
+/* =========================================================
+ * Fenster „Basis“: Bits und Rubys mit ihren Quellen (basis.js)
+ * ========================================================= */
+
+/* Kopf flach: ohne Beschreibung, Symbol klein neben dem Titel */
+.base-hero.is-compact {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 0;
+  align-items: center;
+  padding: 10px 14px;
+  text-align: left;
+}
+.base-hero.is-compact .base-hero-icon { grid-row: span 2; width: 38px; height: 38px; margin: 0; }
+.base-hero.is-compact .base-title { margin: 0; font-size: 1.15rem; }
+
+/* ----- Box: Bits gesamt / Rubys gesamt -----
+ * Ruhig: dunkle Fläche wie die anderen Karten, nur ein Hauch Farbe oben links.
+ * Farbe dient zum Zuordnen (Punkte, Leiste, leise Füllung je Zeile). */
+@property --src-w { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.base-src {
+  --a: #22d3ee;
+  position: relative;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-edge, rgba(148, 163, 184, 0.2));
+  border-radius: 14px;
+  background:
+    radial-gradient(140% 60% at 0% 0%, color-mix(in srgb, var(--a) 7%, transparent), transparent 70%),
+    rgba(15, 23, 42, 0.45);
+}
+.base-src.is-rubies { --a: #fb7185; }
+/* feine Akzentlinie links am Kopf */
+.base-src::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16px;
+  width: 2px;
+  height: 30px;
+  border-radius: 0 2px 2px 0;
+  background: var(--a);
+  opacity: 0.7;
+}
+
+.src-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+}
+.src-icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--a) 25%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--a) 7%, transparent);
+}
+.src-icon svg { width: 18px; height: 18px; fill: none; stroke: var(--a); stroke-width: 1.7; stroke-linecap: round; }
+.src-icon .ruby-icon { stroke: none; }
+.src-kicker { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-muted, #94a3b8); }
+.src-amount {
+  grid-column: 2;
+  font: 700 1.35rem/1.15 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-text, #f1f5f9);
+  white-space: nowrap;
+}
+.src-amount small { margin-left: 4px; font-size: 0.62em; font-weight: 600; color: color-mix(in srgb, var(--a) 80%, #fff); }
+.src-rate {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: end;
+  font: 600 0.76rem var(--mono);
+  color: color-mix(in srgb, var(--a) 55%, var(--ui-muted, #94a3b8));
+  white-space: nowrap;
+}
+
+/* Gestapelte Leiste: schmal, kleine Fugen, gedämpfte Farben */
+.src-stack {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  margin: 12px 0 6px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.src-stack i {
+  flex: 0 1 0;
+  min-width: 2px;
+  background: color-mix(in srgb, var(--c) 75%, #0f172a);
+  transition: flex-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.src-stack i:first-child { border-radius: 3px 0 0 3px; }
+/* Verlust durch Hitze: fein schraffiert über dem Ende */
+.src-stack i.is-minus {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  min-width: 0;
+  max-width: 60%;
+  background: repeating-linear-gradient(135deg, rgba(244, 63, 94, 0.7) 0 2px, transparent 2px 4px);
+  transition: width 0.6s ease;
+}
+
+/* Zeilen: Haarlinien dazwischen, Anteil als leise Füllung von links */
+.src-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.src-row {
+  --src-w: 0%;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-areas: 'dot name val' '. time time' '. warn warn';
+  column-gap: 9px;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 9%, transparent) var(--src-w), transparent var(--src-w));
+  transition: --src-w 0.7s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease;
+}
+.src-list .src-row:last-child { border-bottom: none; }
+.src-dot { grid-area: dot; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.src-name { grid-area: name; display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.src-name b { font-size: 0.8rem; font-weight: 600; color: var(--ui-text, #e2e8f0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src-name em { font: 500 0.68rem var(--mono); font-style: normal; color: var(--ui-muted, #94a3b8); white-space: nowrap; }
+.src-val { grid-area: val; font: 600 0.78rem var(--mono); font-variant-numeric: tabular-nums; color: var(--ui-text, #e2e8f0); white-space: nowrap; }
+.src-bar { display: none; }
+.src-warn { grid-area: warn; margin-top: 3px; font-size: 0.7rem; color: #e9b949; }
+
+/* Stärkste Zusatzquelle: kleines Wort mit goldenem Strich */
+.src-row.is-top .src-name::after {
+  content: 'Top';
+  padding-left: 6px;
+  border-left: 1px solid rgba(251, 191, 36, 0.5);
+  font: 600 0.6rem var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #d9b35a;
+}
+/* Minus (Hitze) */
+.src-row.is-minus .src-val, .src-row.is-minus .src-name em { color: #f0899b; }
+/* Schwachstelle: nur ein schmaler gelber Strich links */
+.src-row:has(.src-warn) { box-shadow: inset 2px 0 0 rgba(233, 185, 73, 0.8); }
+
+/* Zeitweise Boosts: Restzeit als feine Linie */
+.src-sub { margin: 10px 0 2px 8px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-muted, #94a3b8); }
+.src-time { grid-area: time; height: 1px; margin-top: 5px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.src-time i { display: block; height: 100%; background: var(--c); transition: width 0.3s linear; }
+.src-note { margin: 8px 2px 0; font-size: 0.72rem; color: var(--ui-muted, #94a3b8); }
+
+/* Einblenden beim Öffnen: Leiste läuft auf, Zeilen erscheinen sanft nacheinander */
+@keyframes src-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes src-in { from { opacity: 0; } to { opacity: 1; } }
+.base-src.is-fresh .src-stack { animation: src-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.base-src.is-fresh .src-row { animation: src-in 0.3s ease-out both; }
+.base-src.is-fresh .src-row:nth-child(2) { animation-delay: 0.03s; }
+.base-src.is-fresh .src-row:nth-child(3) { animation-delay: 0.06s; }
+.base-src.is-fresh .src-row:nth-child(4) { animation-delay: 0.09s; }
+.base-src.is-fresh .src-row:nth-child(5) { animation-delay: 0.12s; }
+.base-src.is-fresh .src-row:nth-child(n + 6) { animation-delay: 0.15s; }
+@media (prefers-reduced-motion: reduce) {
+  .base-src.is-fresh * { animation: none !important; }
+}
+
+/* ----- Strom & Klima ----- */
+.base-climate { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.base-climate.is-single { grid-template-columns: 1fr; }
+.clim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 12px;
+  border: 1px solid var(--ui-edge, rgba(148, 163, 184, 0.2));
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.45);
+}
+.clim-label { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-muted, #94a3b8); }
+.clim-card b { font: 700 0.95rem var(--mono); color: var(--ui-text, #e2e8f0); }
+.clim-card b small { font-size: 0.72rem; color: var(--ui-muted, #94a3b8); }
+.clim-bar { height: 5px; border-radius: 3px; background: rgba(2, 6, 23, 0.55); overflow: hidden; }
+.clim-bar i { display: block; width: var(--p); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #22d3ee, #fbbf24); }
+.clim-card.is-full .clim-bar i { background: linear-gradient(90deg, #f59e0b, #f43f5e); }
+.clim-bar.is-temp { background: linear-gradient(90deg, #4ade80, #facc15 55%, #f43f5e); }
+.clim-bar.is-temp i { width: 100%; margin-left: var(--p); background: rgba(2, 6, 23, 0.75); border-radius: 0; box-shadow: -2px 0 0 #fff; }
+.clim-note { font-size: 0.7rem; color: #86efac; }
+.clim-card.is-hot .clim-note { color: #fdba74; }
+.clim-card.is-hot b { color: #fdba74; }
+
+/* ----- Rack-Bonus als Stufenleiste ----- */
+.rack-track {
+  padding: 11px 14px 10px;
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.4);
+}
+.rack-track-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.88rem; }
+.rack-track-head span { font: 700 0.8rem var(--mono); color: #fcd34d; }
+.rack-track ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  margin: 12px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+/* Schiene hinter den Punkten, erreichter Teil golden */
+.rack-track ol::before,
+.rack-track ol::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: calc(50% / var(--n));
+  right: calc(50% / var(--n));
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.rack-track ol::after {
+  right: auto;
+  width: calc((100% - 100% / var(--n)) * var(--done));
+  background: color-mix(in srgb, #fbbf24 70%, #0f172a);
+}
+.rack-track li { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.rack-track li i {
+  width: 11px;
+  height: 11px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: #0b1220;
+}
+.rack-track li span { font: 700 0.64rem var(--mono); color: var(--ui-muted, #94a3b8); white-space: nowrap; }
+/* Viele Stufen: nur die nächste beschriften (die erreichte steht oben), alles erreicht: die letzte */
+.rack-track ol.is-many li:not(.is-next) span { visibility: hidden; }
+.rack-track ol.is-many li.is-last.is-done span { visibility: visible; }
+/* Viele Stufen: nur die erreichte, die nächste und die letzte beschriften */
+.rack-track li.is-done i { border-color: transparent; background: color-mix(in srgb, #fbbf24 80%, #0f172a); }
+.rack-track li.is-done span { color: #fcd34d; }
+.rack-track li.is-next i { border: 1.5px solid #fbbf24; }
+.rack-track li.is-next span { color: var(--ui-text, #e2e8f0); }
+.rack-track p { margin: 4px 0 0; font-size: 0.74rem; color: var(--ui-muted, #94a3b8); }
+
+/* ----- Details unten, zugeklappt ----- */
+.base-details > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 6px 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-muted, #94a3b8);
+}
+.base-details > summary::-webkit-details-marker { display: none; }
+.base-details > summary::after { content: ' ▸'; }
+.base-details[open] > summary::after { content: ' ▾'; }

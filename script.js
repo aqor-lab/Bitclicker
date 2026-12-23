@@ -77,6 +77,11 @@ const ACHIEVEMENTS = [
     kicker: 'Meilenstein · Der Keller',
     note: 'Blass, lichtscheu, lebt unter Steinen. Die Asseln halten dich für einen von ihnen.',
     reward: { auto: 0.05 } },
+  { id: 'noQuestions', name: 'Keine weiteren Fragen', icon: 'parrot', story: true, site: 'jungle',
+    text: 'Flieg mit deinen Racks unter einem Hubschrauber in die Lagerhalle im Dschungel.',
+    kicker: 'Meilenstein · Der Dschungel',
+    note: 'Du stellst keine Fragen. Der Papagei schon. Er kennt nur ein Wort, und das ist schon eins zu viel.',
+    reward: { auto: 0.05 } },
 ];
 const ACHIEVEMENT_COOLDOWN_MAX = 0.5; // Gadgets höchstens halb so lange Wartezeit
 
@@ -405,16 +410,82 @@ SWITCH_MODELS.racky2 = {
   },
 };
 
+/* Racky V3: Switch der Dschungelhalle. 24 Ports in zwei Reihen wie der V2,
+ * dazu 4 SFP-Schächte rechts (Module: Schritt 2). VLANs bleiben. Je Port und
+ * Klick das Zehnfache des V2. Werte vom V2 hochgerechnet wie V1 → V2
+ * (Kosten ×60, Freischalt-Bits ×20, Wirkung ×10), vorläufig: Balancing kommt gesammelt. */
+SWITCH_MODELS.racky3 = {
+  ...SWITCH_MODELS.racky2,
+  id: 'racky3',
+  name: 'SculptNet Racky V3',
+  description: '1 HE, 24 ports + 4 SFP.',
+  sfpSlots: 4,         // Schächte fürs Bild; die Module (Kupfer / Glasfaser) kommen in Schritt 2
+  site: 'jungle',
+  replaces: 'racky2',
+  rubyCost: 1200000,   // Preis des ersten Einschubs; alle Stufen: RACKY3_PRICES
+  rubies: { base: 5000, levelScale: 4 },
+  offer: {
+    specs: [
+      '<b>24 Gigabit-Ports</b> in zwei Reihen und <b>4 SFP-Schächte</b>',
+      'Jeder Port und jeder Klick bringt das <b>Zehnfache</b> des Racky V2',
+      '<b>VLANs</b> wie beim V2: jeden Port frei einteilen',
+      'Rack voll? Verkauf einen alten Switch im Bearbeitungsmodus',
+      'Bringt beim Einbau 5.000 Rubys mit',
+    ],
+    warn: 'Startet bei null: Ports und Upgrades des alten Switches sind weg',
+  },
+  shop: {
+    slug: 'sculptnet-racky-v3',
+    tagline: 'Graphit, Glasfaser-Schächte und genug Tempo für eine ganze Halle.',
+    long: [
+      'Der SculptNet Racky V3 ist für Rechenzentren gebaut, die schon Lianen im Rack haben. 24 Gigabit-Ports, jeder zehnmal so stark wie beim V2.',
+      'Rechts sitzen vier SFP-Schächte für Module. Die VLANs vom V2 sind natürlich wieder dabei: Deine Einteilung kennst du ja schon.',
+    ],
+    specs: [
+      ['Bauform', '19"-Rack, 1 HE'],
+      ['Ports', '24 × Gigabit Ethernet'],
+      ['Uplinks', '4 × SFP-Schacht'],
+      ['Leistungsklasse', 'TBit/s bis PBit/s'],
+      ['VLANs', 'Frei einteilbar, je Port'],
+      ['Rubys beim Einbau', '+5.000 Rubys'],
+    ],
+  },
+  balance: {
+    portBase: 300000000,
+    portStep: 450000000,
+    clickBase: 100000000,
+    autoPerPort: 0.0625,
+    upgrades: {
+      firstPort: { baseCost: 90000000000000 },
+      portSpeed: { baseCost: 3600000000000, priceGrowth: 1.08, unlock: { bits: 400000000000, purchases: 2 } },
+      goldContacts: { baseCost: 108000000000000, priceGrowth: 1.085, amount: 0.35, unlock: { bits: 120000000000000, purchases: 38 } },
+      extraPort: { baseCost: 90000000000000, priceGrowth: 2.35, priceEscalation: 0.966, maxLevel: 23,
+        unlock: { bits: 20000000000000, purchases: 20 } },
+      port: { baseCost: 216000000000, amount: 300000000 },
+      highend: { baseCost: 2700000000000, amount: 1500000000, unlock: { bits: 1000000000000, purchases: 10 } },
+      cpu: { baseCost: 1440000000000, priceGrowth: 1.26, amount: 0.1, unlock: { bits: 2400000000000, purchases: 16 } },
+      cooling: { baseCost: 7200000000000, priceGrowth: 1.28, amount: 0.2, unlock: { bits: 8000000000000, purchases: 26 } },
+      firmware: { baseCost: 90000000000000, priceGrowth: 1.36, amount: 0.04, unlock: { bits: 40000000000000, purchases: 45 } },
+    },
+  },
+};
+
 /* Server-Racks (Kapitel 2, RACK_PRODUCTS): stehen in der Garage. Das größere
  * ersetzt das kleine, sobald dort alle HE belegt sind; alles darin zieht mit um. */
 const RACK_PRICE = 5000;           // Rubys, 3 HE
-const RACK6_PRICE = 45000;         // Rubys, 6 HE
-const RACK_B_PRICE = 250000;       // Rubys, zweites Rack im Keller
-const RACK_C_PRICE = 500000;       // Rubys, drittes Rack im Keller
+const RACK6_PRICES = [45000, 250000]; // Rubys, 6 HE: das erste ersetzt das kleine, ein weiteres im Keller
+const RACK6_PRICE = RACK6_PRICES[0];
+// Halle: Hochrack 12 HE, vier Stück (ersetzt je ein 6-HE-Rack oder kommt auf die leere Spalte), vorläufig
+const RACK12_PRICES = [1500000, 2500000, 3500000]; // drei Hochracks in der Halle
 const RACK_HE = 6;                 // HE je Rack, sobald es mehrere gibt (siehe getRackOf)
-// Rubys für den 1. bis 18. Racky-Einschub bzw. Racky V2 (ab dem 7. steht er in Rack 2, ab dem 13. in Rack 3)
+const SWITCH_MAX = 6;              // mehr Switches laufen nirgends, den Rest übernehmen Server (racks.js)
+const HALL_SWITCH_MAX = 12;        // in der Dschungelhalle (zwei Reihen Racks)
+const getSwitchMax = () => (getSite() === 'jungle' ? HALL_SWITCH_MAX : SWITCH_MAX);
+// Rubys für den 1. bis 6. Racky-Einschub bzw. Racky V2. Die Werte ab dem 7. zählen nur noch
+// für die Erstattung alter Spielstände mit bis zu 18 Switches (trimOldSwitches)
 const RACKY_PRICES = [6000, 15000, 35000, 60000, 90000, 130000, 140000, 145000, 150000, 155000, 160000, 165000, 170000, 175000, 180000, 185000, 190000, 195000];
 const RACKY2_PRICES = [180000, 185000, 190000, 195000, 200000, 205000, 210000, 215000, 220000, 225000, 230000, 235000, 300000, 325000, 350000, 375000, 400000, 425000];
+const RACKY3_PRICES = [1200000, 1250000, 1300000, 1350000, 1400000, 1450000, 1500000, 1550000, 1600000, 1650000, 1700000, 1750000, 2000000, 2100000, 2200000, 2300000, 2400000, 2500000]; // Racky V3 (Halle), vorläufig
 const RACKY_W = 800;               // Watt je Racky
 /* Standorte (state.garage.site). Der Strom bestimmt, wie viele Switches laufen
  * (getPowerSlots). In der Garage fliegt beim fünften die Sicherung raus
@@ -430,8 +501,17 @@ const SITES = {
     text: 'Unter einem Bürohaus. Kein Tageslicht, kein Empfang, keine Kollegen. Also perfekt.',
     watt: 22080, powerInfo: 'Starkstrom · 400 V · 32 A',
   },
+  jungle: {
+    title: 'Lagerhalle im Dschungel', chapter: 'Der Dschungel', yours: 'Deine Halle', inYour: 'in deiner Halle', back: 'Zur Halle',
+    text: 'Neu gebaut, schon undicht. Lianen im Rack, ein Nachbar mit Papagei und ein Vermieter, über den man nicht spricht.',
+    watt: 22080, powerInfo: 'Generator · von Bytero geliehen',
+  },
 };
+const SITE_ORDER = ['garage', 'cellar', 'jungle']; // Reihenfolge der Standorte (Reiseplan)
 const CELLAR_PRICE = 200000;       // Rubys, Umzug in den Keller (moveToCellar)
+const JUNGLE_TOTAL = 800000;       // Rubys, Umzug in die Dschungelhalle gesamt (vorläufig, baron.js)
+const JUNGLE_PRICE = JUNGLE_TOTAL / 4; // davon zahlst du ein Viertel (Sparziel am Ende des Kellers, rund eine halbe Stunde)
+const JUNGLE_LOAN = JUNGLE_TOTAL - JUNGLE_PRICE; // den Rest zahlt Bytero: Startwert der Schulden
 const FAN_PRICE = 100000;          // Rubys, Standventilator (Renovierung, siehe "Hitze im Keller")
 const AC_PRICE = 400000;           // Rubys, Klimaanlage (ebenso)
 const CELLAR_SWITCHES = 4;         // so viele Switches müssen dafür voll ausgebaut sein …
@@ -442,7 +522,8 @@ const RACKY_START_BITS = 25000000; // Startkapital beim ersten Rack-Switch (25 M
 const RACK_PRICE_FACTORS = [1, 3, 9, 27, 60, 120, 200, 300, 450, 650, 900, 1200, 1600, 2000, 2500, 3000, 3500, 4000];
 const RACK2_PRICE_FACTORS = [1, 1.5, 2, 3, 4, 5, 5.5, 6.5, 7, 8, 8.5, 9, 9, 9, 9.5, 9.5, 10, 10]; // dasselbe für den Racky V2
 Object.assign(SWITCH_MODELS.racky1, { prices: RACKY_PRICES, priceFactors: RACK_PRICE_FACTORS });
-Object.assign(SWITCH_MODELS.racky2, { prices: RACKY2_PRICES, priceFactors: RACK2_PRICE_FACTORS, heats: true });
+Object.assign(SWITCH_MODELS.racky2, { prices: RACKY2_PRICES, priceFactors: RACK2_PRICE_FACTORS });
+Object.assign(SWITCH_MODELS.racky3, { prices: RACKY3_PRICES, priceFactors: RACK2_PRICE_FACTORS });
 // Rack-Bonus: Haben mindestens "switches" Einschübe je "ports" Ports, produziert
 // das ganze Rack mehr (es gilt die höchste erreichte Stufe)
 const RACK_BONUS = [
@@ -451,10 +532,13 @@ const RACK_BONUS = [
   { switches: 3, ports: 12, bonus: 0.50 },
   { switches: 4, ports: 12, bonus: 0.75 }, // nur im 6-HE-Rack
   { switches: 6, ports: 12, bonus: 1 },    // braucht den Starkstrom im Keller
-  { switches: 9, ports: 12, bonus: 1.25 }, // ab hier mit Rack 2
-  { switches: 12, ports: 12, bonus: 1.5 },
-  { switches: 15, ports: 12, bonus: 1.75 }, // ab hier mit Rack 3
-  { switches: 18, ports: 12, bonus: 2 },
+  { switches: 6, ports: 12, servers: 1, bonus: 1.25 }, // ab hier mit Servern
+  { switches: 6, ports: 12, servers: 2, bonus: 1.5 },
+  { switches: 6, ports: 12, servers: 3, bonus: 1.75 },
+  { switches: 6, ports: 12, servers: 4, bonus: 2 },
+  { switches: 8, ports: 12, servers: 4, bonus: 2.25 }, // ab hier nur in der Halle (mehr Switches)
+  { switches: 10, ports: 12, servers: 6, bonus: 2.5 },
+  { switches: 12, ports: 12, servers: 8, bonus: 3 },
 ];
 /* VLANs (nur Switches mit vlans: true, also der Racky V2): Jeder Port gehört zu
  * einem VLAN und bringt dessen Bonus (perPort) für diesen Switch. Die Einteilung
@@ -512,6 +596,58 @@ const RACK6_PRODUCT = {
   rackItem: true,
   kicker: 'Rack · 19"',
   rubyCost: RACK6_PRICE,
+  prices: RACK6_PRICES,
+  cellarCap: 2,
+  // Im Keller: dasselbe Rack noch einmal, es ersetzt nichts (getShopInfo)
+  cellar: {
+    offer: {
+      specs: [
+        '<b>6 weitere Höheneinheiten</b>',
+        'Kommt auf einen freien Stellplatz <b>deiner Wahl</b>',
+        'Kommt leer, nichts wird ersetzt',
+        'Ab dem zweiten Rack gibt es <b>Server</b> im Shop',
+      ],
+      warn: 'Im Keller ist Platz für zwei Racks',
+    },
+    confirmText: 'Wirklich kaufen? Dafür werden <b>{price}</b> abgebucht.',
+    long: [
+      'Das gleiche Rack wie dein jetziges, nur leer. Wo es steht, entscheidest du.',
+      'Was hineinkommt, auch: Switches, Server und Patchpanels lassen sich jederzeit umbauen. Dein Rücken wurde dazu nicht befragt.',
+    ],
+    specs: [
+      ['Höheneinheiten', '6 HE'],
+      ['Bauform', 'Offener 19"-Rahmen'],
+      ['Ersetzt', 'Nichts'],
+      ['Aufstellort', 'Dein Keller'],
+    ],
+  },
+  // In der Halle: Hochrack 12 HE (getShopInfo, Preise RACK12_PRICES, Aufbau racks.js HALL_COLUMNS)
+  hall: {
+    name: 'Hochrack 12 HE',
+    he: 12,
+    description: '19" open frame rack, 12U.',
+    prices: RACK12_PRICES,
+    offer: {
+      specs: [
+        '<b>12 Höheneinheiten</b>, doppelt so hoch',
+        'Ersetzt eins deiner 6-HE-Racks, <b>alles darin zieht mit um</b>',
+        'Oder kommt auf den freien dritten Platz',
+        'Trägt zwei Patchpanels',
+      ],
+      warn: 'In der Halle ist Platz für drei Hochracks',
+    },
+    confirmText: 'Wirklich kaufen? Dafür werden <b>{price}</b> abgebucht. Danach wählst du, wo es hinkommt.',
+    long: [
+      'In der Halle ist Platz nach oben. Bis zur Decke, wenn man Dieter fragt. Das Hochrack nutzt ihn: zwölf Höheneinheiten auf derselben Fläche.',
+      'Es ersetzt ein altes 6-HE-Rack, Switches, Server und Kunden ziehen mit. Das alte Rack nimmt Dieter. Was er damit macht, willst du nicht wissen.',
+    ],
+    specs: [
+      ['Höheneinheiten', '12 HE'],
+      ['Bauform', 'Offener 19"-Rahmen'],
+      ['Ersetzt', 'Ein Server-Rack 6 HE'],
+      ['Aufstellort', 'Deine Halle'],
+    ],
+  },
   offer: {
     specs: [
       '<b>6 Höheneinheiten</b>, doppelt so viel Platz',
@@ -524,7 +660,7 @@ const RACK6_PRODUCT = {
   confirmText: 'Wirklich kaufen? Dafür werden <b>{price}</b> abgebucht. Das neue Rack ersetzt dein 3-HE-Rack, alles darin zieht mit um.',
   shop: {
     slug: 'server-rack-6he',
-    tagline: 'Doppelt so hoch, gleiche Stellfläche.',
+    tagline: 'Sechs Höheneinheiten. Füllen musst du sie selbst.',
     long: [
       'Dein kleines Rack ist voll? Das Server-Rack 6 HE steht auf demselben Platz und bietet doppelt so viele Höheneinheiten.',
       'Beim Aufbau wandert alles hinüber: Deine Switches behalten ihre Ports und Upgrades, deine Kunden bleiben online. Prüf vorher, ob deine Steckdose mithält.',
@@ -537,88 +673,15 @@ const RACK6_PRODUCT = {
     ],
   },
 };
-// Zweites Rack: steht neben dem ersten. he = HE aller Racks zusammen danach
-// (alle Einschübe liegen in EINER Liste, state.rack.units), frameHe = HE des Rahmens
-const RACK_B_PRODUCT = {
-  id: 'rackB',
-  he: 12,
-  frameHe: RACK_HE,
-  site: 'cellar',
-  name: 'Server-Rack Nr. 2',
-  description: '19" open frame rack, 6U.',
-  rackItem: true,
-  kicker: 'Rack · 19"',
-  rubyCost: RACK_B_PRICE,
-  offer: {
-    specs: [
-      '<b>6 weitere Höheneinheiten</b>',
-      'Steht neben deinem ersten Rack, nichts wird ersetzt',
-      'Kommt leer: Die Switches kaufst du einzeln',
-      'Alle Switches zählen zusammen für den <b>Rack-Bonus</b>',
-    ],
-    warn: 'Nur im Keller und mit einem voll belegten ersten Rack',
-  },
-  confirmText: 'Wirklich kaufen und neben dein erstes Rack stellen? Dafür werden <b>{price}</b> abgebucht.',
-  shop: {
-    slug: 'server-rack-nr-2',
-    tagline: 'Eins ist keins.',
-    long: [
-      'Dein erstes Rack ist voll, dein Keller nicht. Das zweite Server-Rack mit 6 Höheneinheiten kommt auf den freien Platz links daneben.',
-      'Es kommt leer. Füll es günstig mit Racky V1 oder spar gleich auf den Racky V2. Der Starkstrom hält beides aus, dein Rücken vermutlich nicht.',
-    ],
-    specs: [
-      ['Höheneinheiten', '6 HE'],
-      ['Bauform', 'Offener 19"-Rahmen'],
-      ['Ersetzt', 'Nichts'],
-      ['Aufstellort', 'Dein Keller'],
-    ],
-  },
-};
-const RACK_C_PRODUCT = {
-  id: 'rackC',
-  he: 18,
-  frameHe: RACK_HE,
-  site: 'cellar',
-  name: 'Server-Rack Nr. 3',
-  description: '19" open frame rack, 6U.',
-  rackItem: true,
-  kicker: 'Rack · 19"',
-  rubyCost: RACK_C_PRICE,
-  offer: {
-    specs: [
-      '<b>6 weitere Höheneinheiten</b>, zusammen 18',
-      'Kommt auf den letzten freien Platz im Keller',
-      'Kommt leer: Die Switches kaufst du einzeln',
-      'Alle Switches zählen zusammen für den <b>Rack-Bonus</b>',
-    ],
-    warn: 'Nur im Keller und wenn Rack 1 und Rack 2 voll sind',
-  },
-  confirmText: 'Wirklich kaufen und auf den letzten freien Platz stellen? Dafür werden <b>{price}</b> abgebucht.',
-  shop: {
-    slug: 'server-rack-nr-3',
-    tagline: 'Aller guten Dinge sind zu viele.',
-    long: [
-      'Das dritte und letzte Rack für deinen Keller, wieder mit 6 Höheneinheiten. Es steht rechts neben dem ersten, direkt am Schreibtisch.',
-      'Danach ist der Keller voll. Fluchtwege waren hier ohnehin nie eingezeichnet.',
-    ],
-    specs: [
-      ['Höheneinheiten', '6 HE'],
-      ['Bauform', 'Offener 19"-Rahmen'],
-      ['Ersetzt', 'Nichts'],
-      ['Aufstellort', 'Dein Keller'],
-    ],
-  },
-};
-const RACK_PRODUCTS = [RACK_PRODUCT, RACK6_PRODUCT, RACK_B_PRODUCT, RACK_C_PRODUCT];
+const RACK_PRODUCTS = [RACK_PRODUCT, RACK6_PRODUCT];
 // die Rack-Switch-Reihe, die schon im Shop steht (Reihenfolge der Kacheln)
-const RACKY_MODELS = ['racky1', 'racky2'];
+const RACKY_MODELS = ['racky1', 'racky2', 'racky3'];
 
 /* Patchpanel (Kapitel 2, siehe "Kunden"): weiße Zusatz-HE oben auf dem Rack,
  * hinein passt nur das Patchpanel. Das größere ersetzt das kleine (upgradePanel). */
 const PANEL_PRICE = 12000;         // Rubys, 6 Anschlüsse
-const PANEL12_PRICE = 35000;       // Rubys, 12 Anschlüsse
-const PANEL_B_PRICE = 150000;      // Rubys, 12 Anschlüsse für Rack 2
-const PANEL_C_PRICE = 300000;      // Rubys, 12 Anschlüsse für Rack 3
+const PANEL12_PRICES = [35000, 150000, 300000, 450000, 650000, 900000, 1200000, 1600000]; // Rubys, 12 Anschlüsse: eins je Rack (im Keller zwei)
+const PANEL12_PRICE = PANEL12_PRICES[0];
 /* Bauarten: Zahl der Anschlüsse, davon je HE (per, von oben verteilt), Mitte des
  * ersten und Abstand (% der Panel-Breite). Größe der Anschlüsse, Stecker, Kabel
  * und Schilder folgt aus dem Abstand. */
@@ -713,6 +776,31 @@ const PANEL12_PRODUCT = {
   panelItem: true,
   kicker: 'Rack-Erweiterung',
   rubyCost: PANEL12_PRICE,
+  prices: PANEL12_PRICES,
+  cellarCap: 2,
+  // Im Keller, sobald schon eins da ist: ein weiteres (getShopInfo)
+  cellar: {
+    offer: {
+      specs: [
+        '<b>12 weitere Anschlüsse</b>, also mehr Kunden',
+        'Kommt oben auf ein Rack <b>deiner Wahl</b>',
+        'Je 3 Anschlüsse hängen an HE 1 bis 4, egal ob dort ein Switch oder ein Server steckt',
+        'Kabel und Anfragen teilen sich alle Patchpanels',
+      ],
+      warn: 'Jedes Rack trägt ein Patchpanel',
+    },
+    confirmText: 'Wirklich kaufen? Dafür werden <b>{price}</b> abgebucht.',
+    long: [
+      'Noch einmal das Patchpanel 12, diesmal für ein anderes Rack. Deine bisherigen Kunden bleiben, wo sie sind.',
+      'Mehr Kunden heißt mehr Rubys und mehr Leute, die sich beschweren können.',
+    ],
+    specs: [
+      ['Bauform', '19", 1 HE (weiß), nur Patchpanel'],
+      ['Anschlüsse', '12 (3 je HE)'],
+      ['Passt auf', 'Server-Rack 6 HE'],
+      ['Ersetzt', 'Nichts'],
+    ],
+  },
   offer: {
     specs: [
       '<b>12 Anschlüsse</b>, doppelt so viele Kunden',
@@ -738,82 +826,8 @@ const PANEL12_PRODUCT = {
     ],
   },
 };
-// Weitere Panels: je eins auf Rack 2 und 3, ersetzen nichts
-// (panelModel: Bauart in PANEL_MODELS, panelRack: Nummer des Racks, 0 = Rack 1)
-const PANEL_B_PRODUCT = {
-  id: 'patchB',
-  panelModel: 'patch12',
-  panelRack: 1,
-  rackHe: 12,
-  site: 'cellar',
-  name: 'Patchpanel für Rack 2',
-  description: '19" patch panel, 12 ports, add-on unit.',
-  panelItem: true,
-  kicker: 'Rack-Erweiterung',
-  rubyCost: PANEL_B_PRICE,
-  offer: {
-    specs: [
-      '<b>12 weitere Anschlüsse</b>, also doppelt so viele Kunden',
-      'Jeder Switch in HE 1 bis 4 von Rack 2 versorgt <b>3 Anschlüsse</b>',
-      'Kabel und Anfragen teilen sich alle Racks',
-      'Anfragen kommen doppelt so oft',
-    ],
-    warn: 'Braucht das Server-Rack Nr. 2 mit mindestens einem Switch',
-  },
-  confirmText: 'Wirklich kaufen und oben auf Rack 2 setzen? Dafür werden <b>{price}</b> abgebucht.',
-  shop: {
-    slug: 'patchpanel-rack-2',
-    tagline: 'Zwölf neue Gründe, erreichbar zu sein.',
-    long: [
-      'Das gleiche Patchpanel 12 wie auf deinem ersten Rack, nur eben auf dem zweiten. Deine bisherigen Kunden bleiben, wo sie sind.',
-      'Kabel und Anfragen gelten für alle Racks. In der Patchpanel-Ansicht wechselst du oben zwischen ihnen. Mehr Kunden heißt mehr Rubys und mehr Leute, die sich beschweren können.',
-    ],
-    specs: [
-      ['Bauform', '19", 1 HE (weiß), nur Patchpanel'],
-      ['Anschlüsse', '12 (3 je Switch)'],
-      ['Passt auf', 'Server-Rack Nr. 2'],
-      ['Ersetzt', 'Nichts'],
-    ],
-  },
-};
-const PANEL_C_PRODUCT = {
-  id: 'patchC',
-  panelModel: 'patch12',
-  panelRack: 2,
-  rackHe: 18,
-  site: 'cellar',
-  name: 'Patchpanel für Rack 3',
-  description: '19" patch panel, 12 ports, add-on unit.',
-  panelItem: true,
-  kicker: 'Rack-Erweiterung',
-  rubyCost: PANEL_C_PRICE,
-  offer: {
-    specs: [
-      '<b>12 weitere Anschlüsse</b>, zusammen 36 Kunden',
-      'Jeder Switch in HE 1 bis 4 von Rack 3 versorgt <b>3 Anschlüsse</b>',
-      'Kabel und Anfragen teilen sich alle Racks',
-      'Anfragen kommen noch öfter',
-    ],
-    warn: 'Braucht das Patchpanel für Rack 2 und einen Switch in Rack 3',
-  },
-  confirmText: 'Wirklich kaufen und oben auf Rack 3 setzen? Dafür werden <b>{price}</b> abgebucht.',
-  shop: {
-    slug: 'patchpanel-rack-3',
-    tagline: 'Noch zwölf Leute, die deine Nummer haben.',
-    long: [
-      'Das dritte Patchpanel 12 für das dritte Rack. Deine bisherigen Kunden bleiben, wo sie sind.',
-      'Mit 36 Anschlüssen hängt das halbe Viertel an deinem Keller. Der Hausverwaltung hast du davon hoffentlich nichts erzählt.',
-    ],
-    specs: [
-      ['Bauform', '19", 1 HE (weiß), nur Patchpanel'],
-      ['Anschlüsse', '12 (3 je Switch)'],
-      ['Passt auf', 'Server-Rack Nr. 3'],
-      ['Ersetzt', 'Nichts'],
-    ],
-  },
-};
-const PANEL_PRODUCTS = [PANEL_PRODUCT, PANEL12_PRODUCT, PANEL_B_PRODUCT, PANEL_C_PRODUCT];
-const getPanelSpec = (item) => PANEL_MODELS[item.panelModel || item.id];
+const PANEL_PRODUCTS = [PANEL_PRODUCT, PANEL12_PRODUCT];
+const getPanelSpec = (item) => PANEL_MODELS[item.id];
 /* Patchkabel (Shop-Seite "Zubehör", siehe "Patchpanel-Ansicht"): beliebig oft
  * kaufbar, landen im Inventar. Je Farbe eine Geschwindigkeit. */
 const CABLE_PRODUCTS = [
@@ -847,7 +861,7 @@ const CABLE_PRODUCTS = [
   },
 }));
 // alles, was es ab der Garage im Shop gibt (Reihenfolge der Kacheln)
-const getRackProducts = () => [...RACK_PRODUCTS, ...PANEL_PRODUCTS, ...RACKY_MODELS.map((id) => SWITCH_MODELS[id]), ...CABLE_PRODUCTS];
+const getRackProducts = () => [...RACK_PRODUCTS, ...PANEL_PRODUCTS, ...RACKY_MODELS.map((id) => SWITCH_MODELS[id]), SERVER_PRODUCT, ...DEVICE_PRODUCTS, ...CABLE_PRODUCTS, ...DISK_PRODUCTS, UPS_BATTERY_PRODUCT];
 
 const SWITCH_ORDER = ['v1', 'v2', 'v3'];
 
@@ -1390,8 +1404,10 @@ const state = {
   stats: createEmptyStats(),
   introDone: false, // wurde die Geschenk-Startanimation schon abgeschlossen?
   buyMode: 1,       // gewählte Kaufmenge (siehe BUY_MODES)
+  limitSeen: false, // Meldung "Dein V3 läuft am Limit" schon gezeigt (Vorbote des Umzugs)
   shopOpen: false,  // Upgrade-Fenster (Spalte rechts) ausgefahren? (Knopfleiste; neues Spiel: eingefahren, bis der erste Port bezahlbar ist)
   unlocked: {},     // freigeschaltete Upgrades, z. B. { port: true, portSpeed: true }
+  knownUpgrades: {}, // je Switch-Modell schon einmal freigeschaltete Upgrades: { racky1: { cpu: true } } (kommen am nächsten gleichen Switch sofort)
   gadgets: {},      // gekaufte Gadgets, z. B. { clickCombo: true }
   gadgetsUnlocked: false, // Register "Gadgets" freigeschaltet (erstes Gadget war einmal leistbar)
   boosts: [],       // aktive Produktionsboosts: [{ type, multiplier, duration, startedAt, endsAt }]
@@ -1417,7 +1433,8 @@ const state = {
   levelRewarded: 1, // höchstes Level, dessen Ruby-Belohnung gutgeschrieben ist
   // Rubys sichtbar? Erst ab Port RUBY_REVEAL_PORTS am V1, dann für immer (siehe areRubiesShown)
   rubiesRevealed: false,
-  blueRubies: 0, // Blue Ruby: Test-Währung der Währungsleiste (noch ohne Quelle)
+  blueRubies: 0, // Blue Rubys: selten (Glücksklick, Meilensteine), bezahlen Durchbrüche der Server
+  blue: createBlueState(), // Glücksklick und Meilensteine (blueruby.js)
   orders: null,  // Auftragsbrett (siehe "Aufträge"), wird in resetState gesetzt
   // Kapitel: 1 = Switches V1–V3, 2 = Basis (Garage) nach dem Verkauf des V3
   chapter: 1,
@@ -1449,8 +1466,10 @@ function resetState() {
   state.stats = createEmptyStats();
   state.introDone = false;
   state.buyMode = 1;
+  state.limitSeen = false;
   state.shopOpen = false; // fährt aus, sobald der erste Port bezahlbar ist (autoOpenUpgradesForFirstPort)
   state.unlocked = {};
+  state.knownUpgrades = {};
   state.gadgets = {};
   state.gadgetsUnlocked = false;
   state.boosts = [];
@@ -1469,6 +1488,7 @@ function resetState() {
   state.levelRewarded = 1;
   state.rubiesRevealed = false;
   state.blueRubies = 0;
+  state.blue = createBlueState();
   state.orders = createOrdersState();
   state.chapter = 1;
   state.achievements = createAchievementsState();
@@ -1592,9 +1612,11 @@ function getBitsPerSecondWithPorts(ports) {
 }
 
 // Haupt-Switch ohne die gemeinsamen Faktoren (getSharedRateFactor)
-function getRawMainRate(ports = getPortCount()) {
+function getRawMainRate(ports = getPortCount(), withUps = true) {
   if (isSwitchGone()) return 0; // V3 verkauft, Garage noch leer: keine Produktion
-  return (getPortThroughput(ports) + getTotalEffect('auto')) * (1 + getAutoBonus(ports))
+  // USV im selben Rack (usv.js): Übertaktung stärker. Gespeicherte Einschübe ohne, getParkedRawRate rechnet sie dazu
+  const ups = withUps ? getMainUpsFactor() : 1;
+  return (getPortThroughput(ports) + getTotalEffect('auto')) * (1 + getAutoBonus(ports) * ups)
     * getBoostFactor('uplink') * (1 + getMainVlanBonus('auto', ports));
 }
 
@@ -1799,7 +1821,7 @@ function getBoostFactor(type) {
 function getBitsPerClick() {
   if (isSwitchGone()) return 0;
   return (getBalanceValue('clickBase') + getTotalEffect('click')) * getBoostFactor('globalBoost')
-    * (1 + getAchievementBonus('click')) * (1 + getMainVlanBonus('click'));
+    * (1 + getAchievementBonus('click')) * (1 + getMainVlanBonus('click')) * (1 + getServerClickBonus()) * (1 + getDiskClickBonus());
 }
 
 // Aktueller Boost-Faktor (1 = kein Boost) für ein Ziel der Boosts (siehe
@@ -1846,15 +1868,17 @@ function getEffectiveBitsPerSecond() {
 }
 
 // Faktoren, die für jeden Switch gleich gelten: Errungenschaften, Rack-Bonus,
-// Hitze und Klimaanlage im Keller (mainRate: auch für "was wäre mit einem Port mehr")
-function getSharedRateFactor(mainRate = getRawMainRate()) {
-  return (1 + getAchievementBonus('auto')) * (1 + getRackBonus()) * (1 - getHeatLoss(mainRate)) * (hasAc() ? 1 + AC_BONUS : 1);
+// Hitze und Klimaanlage im Keller (mainPorts: auch für "was wäre mit einem Port mehr",
+// denn jeder belegte Port wärmt mit)
+function getSharedRateFactor(mainPorts = getPortCount()) {
+  return (1 + getAchievementBonus('auto')) * (1 + getRackBonus()) * (1 - getHeatLoss(mainPorts)) * (hasAc() ? 1 + AC_BONUS : 1) * getDeviceFactor()
+    * (hasDieter() ? 1 + DIETER_BONUS : 1); // Dieter am Monitor (dieter.js)
 }
 
 // Basis-Produktion ohne Boost:
 // (Port-Leistung + feste Bit/s-Upgrades) × (1 + Automatik-Bonus)
 function getBitsPerSecond() {
-  return getMainBitsPerSecond() + getParkedRate();
+  return getMainBitsPerSecond() + getParkedRate() + getServerRate();
 }
 
 // nur der eingebaute bzw. Haupt-Switch (ohne die übrigen Rack-Einschübe)
@@ -1940,7 +1964,7 @@ function getEffectText(upgrade, quantity = 1) {
       // echter Zuwachs: mehr Port-Leistung UND höhere Grenze des Automatik-Bonus
       const target = Math.min(getPortCount() + quantity, getMaxPorts());
       const rate = getRawMainRate(target); // alle Switches zusammen, also samt Hitze
-      const gain = (rate + getParkedRawRate()) * getSharedRateFactor(rate) - getBitsPerSecond();
+      const gain = (rate + getParkedRawRate()) * getSharedRateFactor(target) * (1 + getServerShare(target)) - getBitsPerSecond();
       return `+${quantity} ${quantity === 1 ? 'Port' : 'Ports'} (+${formatRate(gain)})`;
     }
     case 'portEfficiency':
@@ -2007,9 +2031,12 @@ function saveGame() {
       ports: getPortCount(), // nur zur Info; maßgeblich ist owned.extraPort
       stats: state.stats,
       introDone: state.introDone,
+      savedAt: Date.now(), // nur für den Startbildschirm ("zuletzt gespielt")
       buyMode: state.buyMode,
       shopOpen: state.shopOpen,
+      limitSeen: state.limitSeen,
       unlocked: state.unlocked,
+      knownUpgrades: state.knownUpgrades,
       gadgets: state.gadgets,
       gadgetsUnlocked: state.gadgetsUnlocked,
       boosts: state.boosts,
@@ -2029,11 +2056,13 @@ function saveGame() {
       levelRewarded: state.levelRewarded,
       rubiesRevealed: state.rubiesRevealed,
       blueRubies: state.blueRubies,
+      blue: state.blue,
       orders: state.orders,
       chapter: state.chapter,
       achievements: state.achievements,
       garage: state.garage,
       rack: state.rack,
+      baron: state.baron,
       balanceVersion: BALANCE_VERSION,
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -2053,6 +2082,8 @@ function loadGame() {
     if (!raw) return;
 
     const saved = JSON.parse(raw);
+    // so lange war das Spiel zu: Platten und Akkus altern nur, solange es läuft (nas.js, usv.js)
+    loadAwayMs = Number.isFinite(saved.savedAt) ? Math.max(0, Date.now() - saved.savedAt) : 0;
 
     if (isValidAmount(saved.bits)) {
       state.bits = saved.bits;
@@ -2133,6 +2164,7 @@ function loadGame() {
     // die Regel aus areRubiesShown (Port 5 am V1 oder ein späterer Switch).
     state.rubiesRevealed = saved.rubiesRevealed === true;
     state.blueRubies = isValidAmount(saved.blueRubies) ? Math.floor(saved.blueRubies) : 0;
+    state.blue = loadBlueState(saved.blue);
     // Auftragsbrett (ältere Spielstände: leer, füllt sich nach der Freischaltung)
     state.orders = loadOrdersState(saved.orders);
     // Kapitel und Errungenschaften (ältere Spielstände: Kapitel 1, keine)
@@ -2145,12 +2177,14 @@ function loadGame() {
         catPetAt: saved.garage && isValidAmount(saved.garage.catPetAt) ? saved.garage.catPetAt : 0,
         blackoutAt: saved.garage && isValidAmount(saved.garage.blackoutAt) ? saved.garage.blackoutAt : 0, // Sicherung flog raus
         blackouts: saved.garage && Number.isInteger(saved.garage.blackouts) && saved.garage.blackouts > 0 ? saved.garage.blackouts : 0, // wie oft schon
-        site: saved.garage && saved.garage.site === 'cellar' ? 'cellar' : 'garage', // ältere Spielstände: Garage
+        site: saved.garage && SITE_ORDER.includes(saved.garage.site) ? saved.garage.site : 'garage', // ältere Spielstände: Garage
         cellarAt: saved.garage && isValidAmount(saved.garage.cellarAt) ? saved.garage.cellarAt : 0,
+        jungleAt: saved.garage && isValidAmount(saved.garage.jungleAt) ? saved.garage.jungleAt : 0, // Einzug in die Dschungelhalle
         heatAt: saved.garage && isValidAmount(saved.garage.heatAt) ? saved.garage.heatAt : 0, // Hinweis auf die Hitze kam schon
       }
       : null;
     state.rack = state.chapter === 2 ? loadRackState(saved.rack) : null;
+    state.baron = state.chapter === 2 ? loadBaronState(saved.baron) : null; // Telefon (baron.js)
 
     // Meilenstein-Startwert des Switches: nie über den insgesamt verdienten Bits
     if (isValidAmount(saved.switchEarnedBase)) {
@@ -2167,12 +2201,22 @@ function loadGame() {
 
     // Upgrade-Fenster: ältere Spielstände ohne diese Angabe starten ausgefahren
     state.shopOpen = saved.shopOpen !== false;
+  state.limitSeen = saved.limitSeen === true || saved.chapter === 2; // Meldung "V3 am Limit" schon gezeigt?
 
     // Freigeschaltete Upgrades übernehmen. Ältere Spielstände ohne diese Angabe
     // werden beim Start über die Freischaltbedingungen ergänzt (siehe checkUnlocks).
     if (saved.unlocked && typeof saved.unlocked === 'object') {
       UPGRADES.forEach((upgrade) => {
         if (saved.unlocked[upgrade.id] === true) state.unlocked[upgrade.id] = true;
+      });
+    }
+    // Gelernte Upgrades je Modell (nur bekannte Modelle und Upgrades übernehmen)
+    if (saved.knownUpgrades && typeof saved.knownUpgrades === 'object') {
+      Object.entries(saved.knownUpgrades).forEach(([model, ids]) => {
+        if (!SWITCH_MODELS[model] || !ids || typeof ids !== 'object') return;
+        UPGRADES.forEach((upgrade) => {
+          if (ids[upgrade.id] === true) (state.knownUpgrades[model] ||= {})[upgrade.id] = true;
+        });
       });
     }
 
@@ -2295,7 +2339,7 @@ function loadGame() {
     // danach als gutgeschrieben gespeichert wird.
     const switchValue = getSwitchRubyValue();
     if (isValidAmount(saved.rubies) && isValidAmount(saved.rubyCredited)) {
-      state.rubies = Math.floor(saved.rubies);
+      state.rubies = Math.floor(saved.rubies) + (state.chapter === 2 ? getCrewRefund(saved.crew) : 0); // Crashkurse der früheren Crew zurück (crew.js)
       // Rack-Switch: darf darüber liegen (nach dem Ausbau wieder gekauft, siehe takeOutUnit)
       state.rubyCredited = getSwitchModel().rack ? Math.floor(saved.rubyCredited) : Math.min(Math.floor(saved.rubyCredited), switchValue);
     } else {
@@ -2303,6 +2347,8 @@ function loadGame() {
       state.rubyCredited = 0;
     }
     syncRubies(); // Stufen, die noch nicht gutgeschrieben sind (sonst nichts)
+    shrinkOldRacks(); // Spielstände mit mehr Stellplätzen als heute (racks.js)
+    trimOldSwitches(); // Spielstände mit mehr als SWITCH_MAX Switches (braucht die fertigen Rubys)
   } catch (error) {
     console.warn('Spielstand konnte nicht geladen werden:', error);
   }
@@ -2366,8 +2412,8 @@ function updateProductionOverview() {
   // Produktion
   const boostMultiplier = getBoostMultiplier();
   const base = getBitsPerSecond();
-  // weitere Rack-Einschübe zählen zu "Ports" (ihre Produktion steckt im Rack)
-  const parked = getParkedRate();
+  // weitere Rack-Einschübe und Server zählen zu "Ports" (ihre Produktion steckt im Rack)
+  const parked = getParkedRate() + getServerRate();
   // (Errungenschaften, Rack-Bonus und VLANs verstärken beides, sind also keine "Übertaktung")
   const ports = Math.min(getPortThroughput() * getSharedRateFactor() * (1 + getMainVlanBonus('auto')), base - parked) + parked;
   const total = base * boostMultiplier * getActivityMultiplier();
@@ -2375,6 +2421,7 @@ function updateProductionOverview() {
   setRateText(perSecondEl, 'total', formatRate(total));
   setRateText(ratePortsEl, 'ports', formatRate(total * portsShare));
   setRateText(rateAutoEl, 'auto', formatRate(total * (1 - portsShare)));
+  rateAutoEl.classList.toggle('is-ups', getMainUpsFactor() > 1); // USV gibt Strom: Blitz
   // Während eines Boosts leuchtet die Gesamtzahl in der Boost-Farbe (siehe updateBoostMeters)
   perSecondEl.classList.toggle('is-boosted', boostMultiplier > 1);
   // Der Eintrag erscheint erst, wenn es wirklich Produktion gibt (z. B. ab dem ersten Port)
@@ -2978,6 +3025,7 @@ function splitEffectText(text) {
 function buildUpgrades() {
   buildBuyModes();
   buildCategories();
+  buildNextUpgradeCard();
 
   UPGRADES.forEach((upgrade) => {
     const refs = createShopCard(upgrade.name, upgrade.description);
@@ -3304,6 +3352,23 @@ function getUnlockOrder() {
   return unlockOrderCache[id];
 }
 
+/* „Schon gelernt“: Was an einem Switch-Modell einmal freigeschaltet war, kommt
+ * am nächsten Switch desselben Modells sofort (nur die Port-Bedingung bleibt,
+ * die ist echte Technik). Sie fliegen dann schnell nacheinander herein
+ * (KNOWN_GAP_MS statt UNLOCK_GAP_MS). Neue Modelle und neue Spieler behalten
+ * das langsame Tempo. Ältere Spielstände: Auch was in einem anderen Einschub
+ * gleichen Modells freigeschaltet ist, gilt als gelernt. */
+const KNOWN_GAP_MS = 300;
+function isUpgradeKnown(upgrade) {
+  const model = state.switchModel;
+  if (state.knownUpgrades[model] && state.knownUpgrades[model][upgrade.id]) return true;
+  const rack = state.rack;
+  return Boolean(rack && rack.units.some((unit, i) => unit && i !== rack.main && unit.model === model && unit.unlocked && unit.unlocked[upgrade.id]));
+}
+function rememberUpgrade(upgrade) {
+  (state.knownUpgrades[state.switchModel] ||= {})[upgrade.id] = true;
+}
+
 // Bedingung erfüllt? (Bit-Meilenstein UND Anzahl Käufe – oder schon gekauft)
 function isUnlockConditionMet(upgrade) {
   if (!isUpgradeAvailable(upgrade)) return false;
@@ -3311,9 +3376,10 @@ function isUnlockConditionMet(upgrade) {
   // Startphase: nur das Start-Upgrade ist verfügbar
   if (!upgrade.starter && !hasFirstPort()) return false;
   const rule = getUnlockRule(upgrade);
+  if (getPortCount() < (rule.ports || 0)) return false; // z. B. SFP-Modul: erst ab 12 Ports
+  if (!upgrade.starter && isUpgradeKnown(upgrade)) return true; // schon gelernt
   return getUnlockEarned() >= (rule.bits || 0)
-    && getUnlockPurchases() >= (rule.purchases || 0)
-    && getPortCount() >= (rule.ports || 0); // z. B. SFP-Modul: erst ab 12 Ports
+    && getUnlockPurchases() >= (rule.purchases || 0);
 }
 
 // Bit-Meilenstein der Freischaltung: verdiente Bits seit dem Einbau des
@@ -3347,20 +3413,79 @@ function checkUnlocks(animate) {
     // Start-Upgrades (ohne Bedingung) sind sofort da, z. B. nach "Spielstand löschen"
     const rule = getUnlockRule(upgrade);
     const isStarter = !rule.bits && !rule.purchases;
-    if (animate && !isStarter && now - lastUnlockAt < UNLOCK_GAP_MS) break; // noch warten
+    const gap = isUpgradeKnown(upgrade) ? KNOWN_GAP_MS : UNLOCK_GAP_MS;
+    if (animate && !isStarter && now - lastUnlockAt < gap) continue; // noch warten (bekannte dahinter dürfen schon)
+    const wasKnown = gap === KNOWN_GAP_MS;
     state.unlocked[upgrade.id] = true;
+    if (!isStarter) rememberUpgrade(upgrade);
     changed = true;
     if (animate && !isStarter) {
       lastUnlockAt = now;
       revealUpgradeCard(upgrade);
+      playSound(wasKnown ? 'tap' : 'unlock');
       break; // nur eins auf einmal
     }
   }
 
   applyUnlockVisibility();
   if (changed && animate) saveGame();
+  updateNextUpgrade();
 }
 
+
+/* Schattenkarte: das nächste noch gesperrte Upgrade als abgedunkelte Karte
+ * „???“ unter der Liste, mit dem, was noch fehlt (Bits verdienen, Käufe,
+ * Ports) und einem Fortschrittsbalken. Immer nur eine, damit neue Spieler
+ * nicht überladen werden. Gelernte Upgrades zeigt sie nie (die kommen sofort). */
+const nextUpgradeView = { key: '' };
+function getNextLockedUpgrade() {
+  if (isSwitchGone() || !hasFirstPort()) return null;
+  return getUnlockOrder().find((upgrade) => !upgrade.starter && isUpgradeAvailable(upgrade)
+    && !state.unlocked[upgrade.id] && !isUpgradeKnown(upgrade)) || null;
+}
+
+function updateNextUpgrade() {
+  const card = document.getElementById('upgrade-next');
+  if (!card) return;
+  const upgrade = getNextLockedUpgrade();
+  if (!upgrade) {
+    if (!card.hidden) { card.hidden = true; nextUpgradeView.key = ''; }
+    return;
+  }
+  const rule = getUnlockRule(upgrade);
+  const earned = getUnlockEarned();
+  const bought = getUnlockPurchases();
+  const ports = getPortCount();
+  const parts = [];
+  const shares = [];
+  if (rule.bits) { shares.push(earned / rule.bits); if (earned < rule.bits) parts.push(`noch ${formatBits(rule.bits - earned)} verdienen`); }
+  if (rule.purchases) { shares.push(bought / rule.purchases); if (bought < rule.purchases) parts.push(`noch ${rule.purchases - bought} ${rule.purchases - bought === 1 ? 'Kauf' : 'Käufe'}`); }
+  if (rule.ports) { shares.push(ports / rule.ports); if (ports < rule.ports) parts.push(`ab ${rule.ports} Ports`); }
+  // Alles erfüllt: Es wartet nur noch auf den Abstand zwischen zwei Freischaltungen
+  // (UNLOCK_GAP_MS). Dann zählt die Karte herunter und der Balken läuft leer.
+  const wait = Math.max(0, UNLOCK_GAP_MS - (Date.now() - lastUnlockAt));
+  const share = parts.length ? (shares.length ? Math.max(0, Math.min(1, ...shares)) : 1) : wait / UNLOCK_GAP_MS;
+  const text = parts.length ? parts.join(' · ') : `Bereit · erscheint in ${Math.max(1, Math.ceil(wait / 1000))} s`;
+  const key = `${upgrade.id}:${text}`;
+  card.hidden = false;
+  card.classList.toggle('is-ready', !parts.length);
+  card.style.setProperty('--p', `${Math.round(share * 100)}%`);
+  if (nextUpgradeView.key === key) return;
+  nextUpgradeView.key = key;
+  card.querySelector('.upgrade-next-need').textContent = text;
+}
+
+function buildNextUpgradeCard() {
+  const card = document.createElement('article');
+  card.id = 'upgrade-next';
+  card.className = 'upgrade-next';
+  card.hidden = true;
+  card.setAttribute('aria-label', 'Nächstes Upgrade, noch gesperrt');
+  card.innerHTML = `<span class="upgrade-next-lock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+    <span class="upgrade-next-text"><b>???</b><small class="upgrade-next-need"></small></span>
+    <span class="upgrade-next-bar" aria-hidden="true"><i></i></span>`;
+  upgradeListEl.after(card);
+}
 // Gesperrte Upgrades und Klassen ohne freigeschaltete Upgrades komplett ausblenden
 function applyUnlockVisibility() {
   UPGRADES.forEach((upgrade) => {
@@ -3670,6 +3795,7 @@ function playLevelUp() {
   levelDisplayEl.classList.remove('is-levelup');
   void levelDisplayEl.offsetWidth;
   levelDisplayEl.classList.add('is-levelup');
+  playSound('levelUp');
   clearTimeout(playLevelUp.timer);
   playLevelUp.timer = setTimeout(() => levelDisplayEl.classList.remove('is-levelup'), LEVEL_UP_MS);
   // Ring ohne Rücklauf: kurz ohne Übergang auf 0, dann weich zum neuen Stand
@@ -3698,7 +3824,7 @@ function updateUI() {
   if (switchEl.dataset.model === state.switchModel) {
     setText(displayPortsEl, `${getPortCount()} / ${getMaxPorts()}`);
     // pro Port und gesamt inklusive Automatik-Bonus (= echte Produktion ohne Boosts)
-    setText(displaySpeedEl, formatRate(getPortSpeed() * (1 + getAutoBonus())));
+    setText(displaySpeedEl, formatRate(getPortSpeed() * (1 + getAutoBonus() * getMainUpsFactor())));
     setText(displayTotalEl, formatRate(getBitsPerSecond()));
     updatePorts();
   }
@@ -3708,7 +3834,8 @@ function updateUI() {
   // Automatik: wirksamer Bonus und seine Grenze durch die Ports;
   // Ports: Anzahl und Port-Leistung des Switches
   if (categoryElements.auto) {
-    const text = `+${formatPercent(getAutoBonus())} / max. +${formatPercent(getAutoBonusCap())}`;
+    const ups = getMainUpsFactor(); // USV (usv.js): Bonus und Grenze wachsen mit
+    const text = `+${formatPercent(getAutoBonus() * ups)} / max. +${formatPercent(getAutoBonusCap() * ups)}${ups > 1 ? ' ⚡' : ''}`;
     if (categoryElements.auto.total.textContent !== text) {
       categoryElements.auto.total.textContent = text;
       categoryElements.auto.total.title = 'Übertaktungs-Bonus auf die Port-Leistung – die Grenze wächst mit jedem eingebauten Port';
@@ -3798,12 +3925,14 @@ function registerClick(clientX = null, clientY = null) {
   registerActivityClick(); // Kapitel 2: treibt das ganze Rack an
   state.bits += amount;
   state.stats.clicks += 1;
+  rollBlueLuck(clientX, clientY); // seltener Glücksklick (blueruby.js)
   state.stats.totalEarned += amount;
   gainXp(amount);
   noteBitsGain(amount, true); // nur für die Optik der Bits-Anzeige
 
   recordClickTime(now); // Klick-Tempo für Überhitzung und Matrix-Regen
   queueClickVisual(amount, clientX, clientY);
+  playSound('click', isComboOn() ? getComboMultiplier() : 1);
 }
 
 /*
@@ -3936,7 +4065,11 @@ function buyUpgrade(upgrade) {
   updateUI();
   saveGame();
   celebrateUpgrade();
-  if (rubyGain > 0) celebrateRubies(rubyGain);
+  playSound(upgrade.id === 'extraPort' || upgrade.starter ? 'port' : 'upgrade');
+  if (rubyGain > 0) {
+    celebrateRubies(rubyGain);
+    if (areRubiesShown()) playSound('ruby');
+  }
 }
 
 /* ---------- Ruby-Anzeige ----------
@@ -4016,8 +4149,8 @@ const walletEl = document.getElementById('wallet');
 const blueRubyCountEl = document.getElementById('blue-ruby-count');
 const WALLET_CURRENCIES = [
   { id: 'ruby', el: rubyPanelEl, shown: () => areRubiesShown(), amount: null },
-  // Test-Währung: erscheint zusammen mit den Rubys
-  { id: 'blueRuby', el: document.getElementById('blue-ruby-panel'), shown: () => areRubiesShown(),
+  // Blue Rubys: erst, wenn man einen hat oder hatte (blueruby.js)
+  { id: 'blueRuby', el: document.getElementById('blue-ruby-panel'), shown: () => areRubiesShown() && (state.blueRubies > 0 || state.blue.found),
     amount: () => formatRubies(state.blueRubies, false), countEl: blueRubyCountEl },
 ];
 const walletShown = new Map(); // Währung -> zuletzt geschriebene Zahl
@@ -4200,6 +4333,7 @@ function buyGadget(gadget) {
   if (hasGadget(gadget.id) || state.bits < gadget.cost || !hasFirstPort()) return;
 
   state.bits -= gadget.cost;
+  playSound('purchase');
   setGadgetOwned(gadget, true); // z. B. Winkekatze sofort erscheinen lassen (speichert)
   celebrateUpgrade();
   revealGadgetCard(gadget);
@@ -4594,12 +4728,8 @@ const offerPriceEl = document.getElementById('offer-price');
 const offerPriceExactEl = document.getElementById('offer-price-exact');
 const offerMissingEl = document.getElementById('offer-missing');
 const offerBtnEl = document.getElementById('offer-btn');
-const offerConfirmEl = document.getElementById('offer-confirm');
-const offerSwapEl = document.getElementById('offer-swap');
-const offerSwap = { index: -1 }; // HE des Switches, der beim Tausch weicht
-const offerConfirmCostEl = document.getElementById('offer-confirm-cost');
-const offerYesEl = document.getElementById('offer-yes');
-const offerNoEl = document.getElementById('offer-no');
+const offerQtyEl = document.getElementById('offer-qty');
+const offerQtyNumEl = document.getElementById('offer-qty-n');
 const offerOwnedEl = document.getElementById('offer-owned');
 // Produkt-Detailansicht der Shop-Website (die offer-…-Elemente liegen darin)
 const productImageEl = document.getElementById('product-image');
@@ -4859,6 +4989,8 @@ function applyUiPalette(wallpaperId) {
   body.style.setProperty('--glass-filter', strength > 0
     ? `blur(${Math.round(6 + 14 * strength)}px) saturate(140%)`
     : 'none');
+  // Kleinere feste Weichzeichner (obere Leiste, Menü-Knopf, Abdunklung, Shop-Navigation) ziehen mit: 50 % = 1, 100 % = 1,6, aus = 0
+  body.style.setProperty('--glass-k', strength > 0 ? String(Number((0.4 + 1.2 * strength).toFixed(3))) : '0');
   body.classList.toggle('glass-off', strength === 0);
   body.dataset.wallpaper = WALLPAPERS[wallpaperId] ? wallpaperId : DEFAULT_WALLPAPER;
   body.style.setProperty('--wall-base', WALLPAPERS[body.dataset.wallpaper].base);
@@ -4939,7 +5071,7 @@ function updateShop() {
   // Hinweis-Punkt am Knopf "Shop", solange der nächste Switch bezahlbar ist
   const nextAffordable = (isNextSwitchOffered() && !switchSwapRunning && canBuyNextSwitch())
     || (isChapter2() && getRackProducts()
-      .some((item) => !item.cableItem && getRackProductStatus(item) === 'affordable'));
+      .some((item) => !item.cableItem && !item.diskItem && !item.batteryItem && getRackProductStatus(item) === 'affordable'));
   shopBadgeEl.hidden = !nextAffordable || isDockOpen('shop');
 }
 
@@ -4962,8 +5094,8 @@ function getShopModels() {
 
 // Shop-Seite eines Produkts: "racks" (Gestelle), "hardware" (Switches) oder "accessories" (Kabel)
 function getShopGroup(item) {
-  if (item.cableItem) return 'accessories';
-  return item.rackItem || item.panelItem ? 'racks' : 'hardware';
+  if (item.cableItem || item.diskItem || item.batteryItem) return 'accessories'; // Festplatten fürs NAS (nas.js) wie Kabel
+  return item.rackItem || item.panelItem ? 'racks' : 'hardware'; // auch der Server
 }
 
 // Steht das Produkt gerade in diesem Raster ("home", "hardware", "racks")?
@@ -4972,6 +5104,7 @@ function getShopGroup(item) {
 function isInShop(item, grid = getShopGroup(item)) {
   if (grid !== 'home' && grid !== getShopGroup(item)) return false;
   if (grid === 'home' && item.cableItem && item !== CABLE_PRODUCTS[0]) return false; // Startseite: ein Kabel genügt
+  if (grid === 'home' && (item.diskItem || item.batteryItem)) return false;
   if (isChapter2()) return isRackProduct(item) && !(grid === 'home' && getRackProductStatus(item) === 'replaced');
   return !isRackProduct(item) || (Boolean(item.rackItem) && grid === 'racks');
 }
@@ -4980,23 +5113,40 @@ function isInShop(item, grid = getShopGroup(item)) {
 function getDetailItem() {
   const item = getShopItem(selectedProductId);
   if (item && isInShop(item)) return item;
-  if (isChapter2()) return RACK_PRODUCT;
+  if (isChapter2()) return isInCellar() ? RACK6_PRODUCT : RACK_PRODUCT;
   return getNextSwitchModel() || getSwitchModel();
 }
 
 // Produkt zu einer ID (Switch-Modell oder Rack)
 function getShopItem(id) {
-  return RACK_PRODUCTS.concat(PANEL_PRODUCTS).find((item) => item.id === id)
+  return RACK_PRODUCTS.concat(PANEL_PRODUCTS, SERVER_PRODUCT, DEVICE_PRODUCTS, DISK_PRODUCTS, UPS_BATTERY_PRODUCT).find((item) => item.id === id)
     || SWITCH_MODELS[id] || getCableProduct(id) || null;
 }
 
 function isRackProduct(item) {
-  return Boolean(item && (item.rackItem || item.panelItem || item.cableItem || item.rack));
+  return Boolean(item && (item.rackItem || item.panelItem || item.serverItem || item.deviceItem || item.diskItem || item.batteryItem || item.cableItem || item.rack));
 }
+
+// Angaben fürs Schaufenster: Im Keller werden Rack und Patchpanel nicht mehr
+// ersetzt, sondern dazugekauft. Dann gelten die Texte aus item.cellar.
+function getShopInfo(item) {
+  if (item.hall && getSite() === 'jungle') { // Halle: eigene Angaben (Hochrack)
+    const { long, specs, ...rest } = item.hall;
+    return { ...item, ...rest, shop: { ...item.shop, long, specs } };
+  }
+  if (!item.cellar || !isInCellar() || (item.panelItem && !getOwnedCount(item))) return item;
+  const { long, specs, ...rest } = item.cellar;
+  return { ...item, ...rest, shop: { ...item.shop, long, specs } };
+}
+
+// So viele davon gibt es am Standort (im Keller weniger als in der Halle: cellarCap)
+const getItemPrices = (item) => getShopInfo(item).prices || item.prices; // Halle: Hochrack hat eigene Preise
+const getItemCap = (item) => (getSite() === 'jungle' || !item.cellarCap ? getItemPrices(item).length : item.cellarCap);
 
 // Aktueller Preis: Racky-Einschübe werden mit jedem gekauften teurer (RACKY_PRICES)
 function getItemPrice(item) {
-  if (item.rack) return item.prices[Math.min(getRackSwitchCount(item.id), getRackyLimit() - 1)];
+  if (item.rack) return item.prices[Math.min(getOwnedCount(item), getRackyLimit() - 1)];
+  if (item.prices && isInCellar()) return getItemPrices(item)[Math.min(getOwnedCount(item), getItemPrices(item).length - 1)];
   return item.rubyCost;
 }
 
@@ -5016,49 +5166,61 @@ function getProductStatus(model) {
 function getRackProductStatus(item) {
   if (!isChapter2()) return 'later';
   if (item.rackItem) {
-    if (item.site && item.site !== getSite()) return 'later';
-    if (state.rack && item.he <= getRackSize()) return item.he < Math.min(getRackSize(), RACK_HE) ? 'replaced' : 'installed';
-    if (item !== RACK_PRODUCT && (!state.rack || getFreeRackSlot() >= 0)) return 'locked'; // erst, wenn das kleine voll ist
-    if (item.he > getRackSize() + RACK_HE) return 'locked'; // Rack 3 erst nach Rack 2
-  } else if (item.panelRack) {
-    if (item.site !== getSite()) return 'later';
-    const count = getPatch() ? getPatch().panels.length : 0;
-    if (count > item.panelRack) return 'installed';
-    if (count < item.panelRack || !hasSwitchInRack(item.panelRack)) return 'locked'; // Panel i gehört immer zu Rack i
+    if (item === RACK6_PRODUCT && isInCellar()) { // weitere Racks, auf einen Platz nach Wahl
+      if (getOwnedCount(item) >= getItemCap(item)) return 'installed';
+      if (getCellarLock(item)) return 'locked';
+    } else {
+      if (state.rack && item.he <= getRackSize()) return item.he < getRackSize() ? 'replaced' : 'installed';
+      if (item !== RACK_PRODUCT && (!state.rack || getFreeRackSlot() >= 0)) return 'locked'; // erst, wenn das kleine voll ist
+    }
+  } else if (item.serverItem) {
+    if (!hasReachedSite(item.site)) return 'later';
+    if (getOwnedCount(item) >= getItemCap(item)) return 'installed';
+    if (getCellarLock(item)) return 'locked';
+  } else if (item.deviceItem) { // neue Hardware (geraete.js)
+    if (!hasReachedSite(item.site)) return 'later';
+    if (getOwnedCount(item) >= getItemCap(item)) return 'installed';
+    if (getCellarLock(item)) return 'locked';
+  } else if (item === PANEL12_PRODUCT && isInCellar() && getOwnedCount(item)) {
+    if (getOwnedCount(item) >= getItemCap(item)) return 'installed';
+    if (getCellarLock(item)) return 'locked';
   } else if (item.panelItem) {
     const patch = getPatch();
-    const jacks = patch ? patch.panels[0].jacks.length : 0;
+    const jacks = patch ? Math.max(...patch.panels.map((panel) => panel.jacks.length)) : 0;
     const size = getPanelSpec(item).jacks;
     if (size <= jacks) return size < jacks ? 'replaced' : 'installed';
     if (!getRackSwitchCount() || getRackSize() < item.rackHe) return 'locked'; // erst mit einem Racky im Rack
+  } else if (item.batteryItem) { // USV-Akkus (usv.js): erst mit USV
+    if (!hasReachedSite(item.site)) return 'later';
+    if (!hasUps()) return 'locked';
+    if (getBatteryStock() >= 99) return 'installed';
+  } else if (item.diskItem) { // Festplatten (nas.js): erst mit NAS
+    if (!hasReachedSite(item.site)) return 'later';
+    if (!hasNas()) return 'locked';
+    if ((getDiskStock()[item.diskKind] || 0) >= 99) return 'installed';
   } else if (item.cableItem) {
     if (!getPanel()) return 'locked';
-  } else if (item.site && item.site !== getSite()) {
+  } else if (item.site && !hasReachedSite(item.site)) {
     return 'later';
-  } else if (!state.rack || (getFreeRackSlot() < 0 && !canSwapFor(item))) {
+  } else if (!state.rack || getFreeRackSlot() < 0 || getCellarLock(item)) {
     return 'locked';
   }
   if (garageMove.running || rackFx.busy) return 'available';
   if (item.rack && isPowerKnownFull()) return 'affordable'; // Stromausfall aus Spaß: kostet nie etwas
-  return state.rubies >= getNetPrice(item) ? 'affordable' : 'available';
+  return state.rubies >= getItemPrice(item) ? 'affordable' : 'available';
 }
-
-// Rack voll, aber darin steckt noch ein Vorgänger, der weichen kann?
-const canSwapFor = (item) => Boolean(item.replaces) && isInCellar() && getFreeRackSlot() < 0 && getRackSwitchCount(item.replaces) > 0;
-// Beim Tausch zählt der zurückgezahlte Kaufpreis des alten Switches mit
-const getNetPrice = (item) => getItemPrice(item) - (canSwapFor(item) ? getUnitRefund(item.replaces) : 0);
+// Einen Tausch (alter Switch in Zahlung) gibt es nicht mehr: Wer aufrüsten will,
+// verkauft den alten im Bearbeitungsmodus (bearbeiten.js) und kauft den neuen.
 
 // Rack-Produkte: auf der Kachel gleich den Grund nennen statt nur "Gesperrt"
 function getLockReason(item, status) {
   if (status !== 'locked') return '';
+  const lock = getCellarLock(item);
+  if (lock) return lock[0];
   if (item.cableItem) return 'Patchpanel fehlt';
-  if (item.rackItem && state.rack && item.he > getRackSize() + RACK_HE) return 'Rack 2 fehlt';
-  if (item.rackItem) return !state.rack ? 'Erst 3 HE' : getRackTotal() > 1 ? 'Erst Racks füllen' : 'Erst Rack füllen';
-  if (item.panelRack) {
-    const name = `Rack ${item.panelRack + 1}`;
-    if (getRackTotal() <= item.panelRack) return `${name} fehlt`;
-    return hasSwitchInRack(item.panelRack) ? `Erst Panel für Rack ${item.panelRack}` : `${name} ist leer`;
-  }
+  if (item.diskItem) return 'NAS fehlt';
+  if (item.batteryItem) return 'USV fehlt';
+  if (item.rackItem) return !state.rack ? 'Erst 3 HE' : 'Erst Rack füllen';
   if (item.panelItem) return getRackSize() < item.rackHe ? `Braucht ${item.rackHe} HE` : 'Racky fehlt';
   if (item.rack) return state.rack ? 'Rack voll' : 'Rack fehlt';
   return '';
@@ -5097,8 +5259,12 @@ function productRackHtml(he) {
 }
 
 function productImageHtml(item) {
-  if (item.rackItem) return productRackHtml(item.frameHe || item.he);
+  if (item.rackItem) return productRackHtml(item.he);
+  if (item.serverItem) return `<span class="product-server">${serverFaceHtml({ cpu: 5, ram: 5, ssd: 5 })}</span>`;
+  if (item.deviceItem) return `<span class="product-device is-${item.id}">${getDeviceFaceHtml(createDevice(item.id, 0))}</span>`;
   if (item.cableItem) return cablePicture(item);
+  if (item.diskItem) return `<span class="product-disk">${diskIconHtml(item.diskKind)}</span>`;
+  if (item.batteryItem) return `<span class="product-disk is-battery">${batteryIconHtml()}</span>`;
   if (item.panelItem) return `<span class="product-panel" data-jacks="${getPanelSpec(item).jacks}"><b class="pablos-logo"></b>${'<i></i>'.repeat(getPanelSpec(item).jacks)}</span>`;
   return productSwitchHtml(item.id, item.ports, item.sfpSlots || 0);
 }
@@ -5126,6 +5292,9 @@ function createProductTile(item) {
     el: tile,
     status: tile.querySelector('.product-status'),
     price: tile.querySelector('.product-tile-price-value'),
+    name: tile.querySelector('.product-tile-name'),
+    media: tile.querySelector('.product-tile-media'),
+    shownName: item.name,
     shown: null,
     shownPrice: null,
   };
@@ -5155,6 +5324,12 @@ function updateProductTiles() {
       const listed = isInShop(item, grid);
       if (tile.el.hidden === listed) tile.el.hidden = !listed;
       if (!listed) return;
+      const info = getShopInfo(item); // in der Halle heißt das Rack anders und sieht anders aus
+      if (tile.shownName !== info.name) {
+        tile.shownName = info.name;
+        tile.name.textContent = info.name;
+        tile.media.innerHTML = productImageHtml(info);
+      }
       const price = formatRubies(getItemPrice(item));
       if (tile.price && tile.shownPrice !== price) {
         tile.shownPrice = price;
@@ -5172,10 +5347,12 @@ function updateProductTiles() {
 }
 
 // Detailansicht mit den Daten eines Produkts füllen (nur beim Wechsel)
-function renderProductDetail(model) {
-  if (shownOffer.model === model.id) return;
+function renderProductDetail(item) {
+  const model = getShopInfo(item);
+  const shown = model === item ? item.id : `${item.id}:${getSite()}`;
+  if (shownOffer.model === shown) return;
   Object.keys(shownOffer).forEach((key) => { delete shownOffer[key]; });
-  shownOffer.model = model.id;
+  shownOffer.model = shown;
   const shop = model.shop || {};
   offerEl.dataset.model = model.id;
   productImageEl.innerHTML = productImageHtml(model);
@@ -5183,8 +5360,6 @@ function renderProductDetail(model) {
   offerNameEl.textContent = model.name;
   productTaglineEl.textContent = shop.tagline || '';
   offerDescEl.textContent = model.description;
-  offerBtnEl.textContent = 'Jetzt kaufen';
-  offerYesEl.textContent = model.rackItem ? 'Kaufen und aufstellen' : model.cableItem ? 'Kaufen' : 'Kaufen und einbauen';
   offerSpecsEl.innerHTML = model.offer
     ? model.offer.specs.map((spec) => `<li>${spec}</li>`).join('') + `<li class="offer-warn">${model.offer.warn}</li>`
     : '';
@@ -5199,52 +5374,28 @@ function renderProductDetail(model) {
 // Preisabhängige Texte der Detailansicht (Racky-Preis steigt je Einschub)
 function renderProductPrice(model, cost) {
   const prank = Boolean(model.rack) && isPowerKnownFull(); // der fünfte Racky geht immer zurück
-  const swap = canSwapFor(model);
-  const key = `${cost}:${prank}:${getRackyLimit()}:${swap}`;
+  const key = `${cost}:${prank}:${getRackyLimit()}:${getSite()}`;
   if (shownOffer.priceValue === key) return;
   shownOffer.priceValue = key;
-  const template = swap
-    ? 'Das Rack ist voll. Welcher Racky V1 soll weichen?'
-    : prank
+  const template = prank
     ? 'Du weißt, was gleich passiert, oder? Abgebucht wird nichts, der Postbote wartet schon vor der Garage.'
-    : model.confirmText
+    : getShopInfo(model).confirmText
     || 'Wirklich kaufen und einbauen? Dafür werden <b>{price}</b> abgebucht und alle Upgrades zurückgesetzt – deine Bits und Gadgets bleiben.';
-  offerConfirmTextEl.innerHTML = template.replace('{price}', formatRubies(cost));
+  // Hinweis unter dem scharfen Knopf: ohne die Frage (die steht im Knopf)
+  offerConfirmTextEl.innerHTML = template.replace(/^Wirklich[^?]*\?\s*/, '').replace('{price}', formatRubies(cost));
   productSpecsEl.innerHTML = '';
   const prices = [['Preis', cost ? formatRubies(cost) : '–']];
-  if (model.rack) { // bei mehreren Racks nur die sechs, in denen man gerade kauft
-    const from = Math.max(0, Math.min(Math.floor(getRackSwitchCount(model.id) / RACK_HE) * RACK_HE, getRackyLimit() - RACK_HE));
-    const to = Math.min(getRackyLimit(), from + RACK_HE);
-    prices.push([`Staffel ${from + 1}. bis ${to}.`, model.prices.slice(from, to).map((price) => formatRubies(price, false)).join(' / ')]);
+  if (model.rack || (model.prices && isInCellar())) {
+    const to = model.rack ? getRackyLimit() : getItemCap(model);
+    prices.push([`Staffel 1. bis ${to}.`, model.prices.slice(0, to).map((price) => formatRubies(price, false)).join(' / ')]);
   }
-  ((model.shop || {}).specs || []).concat(prices).forEach(([label, value]) => {
+  ((getShopInfo(model).shop || {}).specs || []).concat(prices).forEach(([label, value]) => {
     const dt = document.createElement('dt');
     const dd = document.createElement('dd');
     dt.textContent = label;
     dd.textContent = value;
     productSpecsEl.append(dt, dd);
   });
-}
-
-// Tausch bei vollem Rack: Auswahl, welcher alte Switch weicht (vorgewählt: der schwächste)
-function updateSwapPicker(model) {
-  const swap = canSwapFor(model);
-  if (offerSwapEl.hidden === swap) offerSwapEl.hidden = !swap;
-  if (!swap) return;
-  const list = state.rack.units.map((unit, i) => ({ unit, i })).filter(({ unit }) => unit.model === model.replaces);
-  if (!list.some(({ i }) => i === offerSwap.index)) {
-    offerSwap.index = list.reduce((a, b) => (getRackUnitPorts(b.i) <= getRackUnitPorts(a.i) ? b : a)).i;
-  }
-  const refund = getUnitRefund(model.replaces);
-  const net = getNetPrice(model);
-  const key = `${offerSwap.index}:${net}:${getCustomerRubies()}:${list.map(({ i }) => `${i}-${getRackUnitPorts(i)}`).join()}`;
-  if (shownOffer.swap === key) return;
-  shownOffer.swap = key;
-  offerSwapEl.innerHTML = `<div class="offer-swap-list" role="radiogroup" aria-label="Switch, der weichen soll">${list.map(({ i }) => `<button type="button" role="radio" aria-checked="${i === offerSwap.index}" data-swap="${i}"><b>${getHeText(i)}</b><span>${portsText(getRackUnitPorts(i))}</span></button>`).join('')}</div>
-    <dl><div><dt>${model.name}</dt><dd>${formatRubies(getItemPrice(model))}</dd></div>
-    <div><dt>${SWITCH_MODELS[model.replaces].name} zurück</dt><dd class="is-plus">−${formatRubies(refund)}</dd></div>
-    <div class="is-total"><dt>${net < 0 ? 'Du bekommst' : 'Du zahlst'}</dt><dd>${formatRubies(Math.abs(net))}</dd></div></dl>
-    <p>${getLossText(offerSwap.index)}</p>`;
 }
 
 // Was beim Ausbau dieses Einschubs verloren geht (Warnung vor dem Bestätigen)
@@ -5261,7 +5412,6 @@ function updateProductDetail() {
   const current = getSwitchModel();
   const cost = getItemPrice(model);
   renderProductPrice(model, cost);
-  updateSwapPicker(model);
   const owned = status === 'installed' || status === 'replaced';
   const canAfford = status === 'affordable';
   const forSale = status === 'affordable' || status === 'available' || status === 'locked';
@@ -5274,32 +5424,41 @@ function updateProductDetail() {
   offerOwnedEl.hidden = !owned;
   setOfferText('owned', offerOwnedEl, status === 'replaced' && isRackProduct(model)
     ? `Ersetzt ✓ – inzwischen hast du das ${model.rackItem ? RACK6_PRODUCT.name : PANEL12_PRODUCT.name}.`
+    : isInCellar() && model.prices && !model.rack
+    ? `${getOwnedCount(model)} von ${getItemCap(model)} im Besitz ✓ – mehr passt nicht ${getSite() === 'jungle' ? 'in die Halle. Noch nicht.' : 'in den Keller.'}`
     : model.rackItem
     ? `Aufgestellt ✓ – dein Server-Rack steht ${getSiteInfo().inYour}.`
     : model.panelItem
-    ? `Eingebaut ✓ – dein Patchpanel mit ${getPanelSpec(model).jacks} Anschlüssen sitzt oben auf ${model.panelRack ? `Rack ${model.panelRack + 1}` : 'dem Rack'}.`
+    ? `Eingebaut ✓ – dein Patchpanel mit ${getPanelSpec(model).jacks} Anschlüssen sitzt oben auf dem Rack.`
     : status === 'replaced'
     ? `Bereits eingebaut ✓ – inzwischen durch den ${current.name} ersetzt.`
     : `Installiert ✓ – dein Netzwerk läuft auf dem ${model.name}.`);
-  if (!canAfford) offerConfirmEl.hidden = true;
+  if (!canAfford) disarmOffer();
 
   // Hinweis unter der Kaufbox: nächster Schritt bzw. wann das Produkt kommt
   const nextModel = getNextSwitchModel();
   let nextText = '';
   if (status === 'later' && model.site && isChapter2()) {
     nextText = 'Erhältlich, sobald du in den Keller gezogen bist.';
-  } else if (canSwapFor(model)) {
-    nextText = `Dein Rack ist voll. Ein ${SWITCH_MODELS[model.replaces].name} macht Platz und bringt ${formatRubies(getUnitRefund(model.replaces))} zurück, du zahlst also noch ${formatRubies(getNetPrice(model))}.`;
+  } else if (model.rack && status === 'locked' && state.rack && getRackSwitchCount() > 0
+    && (getFreeRackSlot() < 0 || getOwnedSwitches() >= getSwitchMax())) {
+    nextText = 'Kein Platz für einen weiteren Switch. Verkauf erst einen alten: Knopf „Bearbeiten“ unten rechts in der Raumansicht.';
   } else if (status === 'later' && isRackProduct(model)) {
     nextText = 'Erhältlich, sobald du in deine eigene Garage gezogen bist (SculptNet V3 voll ausbauen und unter „Basis“ verkaufen).';
   } else if (status === 'later') {
     nextText = `Erhältlich nach dem ${SWITCH_MODELS[SWITCH_ORDER[SWITCH_ORDER.indexOf(model.id) - 1]].name}.`;
+  } else if (model.batteryItem && hasUps()) {
+    nextText = `Im Fach: ${getBatteryStock()} · USVs: ${getDevices().filter((device) => device.type === 'ups').length}`;
+  } else if (model.diskItem && hasNas()) {
+    nextText = `Im Fach: ${getDiskStock()[model.diskKind] || 0} · stecken im NAS: ${getDevices().reduce((sum, device) => sum + (device.type === 'nas' ? device.disks.filter((disk) => disk && !disk.dead && disk.kind === model.diskKind).length : 0), 0)}`;
   } else if (model.cableItem && getPanel()) {
     nextText = `Im Inventar: ${getPatch().stock[model.id] || 0} · eingesteckt: ${getPluggedCount(model.id)}`;
   } else if (model.rack && isPowerKnownFull()) {
     nextText = `Mehr als ${getPowerSlots()} Switches schafft die Steckdose nicht. Probieren darfst du es trotzdem, so oft du willst, und es kostet nichts.`;
+  } else if (isInCellar() && model.prices && !model.rack && status !== 'installed') {
+    nextText = `${getOwnedCount(model)} von ${getItemCap(model)} im Besitz.`;
   } else if (model.rack && state.rack) {
-    nextText = `${getRackTotal() > 1 ? 'In deinen Racks' : 'In deinem Rack'}: ${getRackSwitchCount(model.id)} × ${model.name} · ${getRackSwitchCount()} von ${getRackSize()} HE belegt.${getFreeRackSlotCount() > 0 && getRackSwitchCount() < getPowerSlots() && model.priceFactors[getNextTier(model.id)] > 1 ? ` Die Upgrades des nächsten kosten das ${model.priceFactors[getNextTier(model.id)].toLocaleString('de-DE')}-Fache.` : ''}`;
+    nextText = `${getRackTotal() > 1 ? 'In deinen Racks' : 'In deinem Rack'}: ${getRackSwitchCount(model.id)} × ${model.name} · ${getRackSwitchCount()} von ${getPowerSlots()} Switches.${getFreeRackSlotCount() > 0 && getRackSwitchCount() < getPowerSlots() && model.priceFactors[getNextTier(model.id)] > 1 ? ` Die Upgrades des nächsten kosten das ${model.priceFactors[getNextTier(model.id)].toLocaleString('de-DE')}-Fache.` : ''}`;
   } else if (status === 'installed' && !isRackProduct(model)) {
     nextText = isV3Complete()
       ? 'Voll ausgebaut! Unter „Basis“ im Aktionsmenü kannst du ihn verkaufen und in deine erste eigene Garage ziehen.'
@@ -5320,19 +5479,19 @@ function updateProductDetail() {
     setOfferText('exact', offerPriceExactEl, `Rubys: ${formatRubies(state.rubies, false)} / ${formatRubies(cost)}`);
     // Verständliche Meldung, warum (noch) nicht gekauft werden kann
     let missing = '';
-    if (status === 'locked' && model.cableItem) {
+    const lock = status === 'locked' ? getCellarLock(model) : null;
+    if (lock) {
+      [, missing] = lock;
+    } else if (status === 'locked' && model.batteryItem) {
+      missing = 'Zuerst brauchst du eine USV in deiner Halle (Seite „Hardware“).';
+    } else if (status === 'locked' && model.diskItem) {
+      missing = 'Zuerst brauchst du ein NAS in deiner Halle (Seite „Hardware“).';
+    } else if (status === 'locked' && model.cableItem) {
       missing = 'Zuerst brauchst du ein Patchpanel auf deinem Rack.';
     } else if (status === 'locked' && model.rackItem) {
       missing = !state.rack
         ? 'Fang mit dem Server-Rack 3 HE an.'
-        : model.he > getRackSize() + RACK_HE
-        ? `Zuerst brauchst du das ${RACK_B_PRODUCT.name}.`
-        : `Erst kaufbar, wenn ${getRackTotal() > 1 ? 'Rack 1 und Rack 2 voll sind' : `dein ${getRackSize()}-HE-Rack voll ist`} (${getRackSwitchCount()} von ${getRackSize()} HE belegt).`;
-    } else if (status === 'locked' && model.panelRack) {
-      const n = model.panelRack + 1;
-      missing = getRackTotal() < n ? `Zuerst brauchst du das Server-Rack Nr. ${n}.`
-        : !hasSwitchInRack(model.panelRack) ? `Rack ${n} ist noch leer. Bau dort erst einen Switch ein.`
-        : `Zuerst kommt das ${PANEL_B_PRODUCT.name}.`;
+        : `Erst kaufbar, wenn dein ${getRackSize()}-HE-Rack voll ist (${getRackSwitchCount()} von ${getRackSize()} HE belegt).`;
     } else if (status === 'locked' && model.panelItem && getRackSize() < model.rackHe) {
       missing = `Passt nur auf das ${model.rackHe > RACK_PRODUCT.he ? RACK6_PRODUCT.name : RACK_PRODUCT.name}.`;
     } else if (status === 'locked' && model.panelItem) {
@@ -5344,19 +5503,22 @@ function updateProductDetail() {
     } else if (status === 'locked') {
       missing = `Erst kaufbar, wenn alle ${current.ports} Ports deines ${current.name} belegt sind.`;
     } else if (!canAfford && !switchSwapRunning && isRackProduct(model)) {
-      missing = `Nicht genug Rubys: Du hast ${formatRubies(state.rubies)}, es fehlen noch ${formatRubies(Math.max(getNetPrice(model) - state.rubies, 1))}.`;
+      missing = `Nicht genug Rubys: Du hast ${formatRubies(state.rubies)}, es fehlen noch ${formatRubies(Math.max(getItemPrice(model) - state.rubies, 1))}.`;
     } else if (!canAfford && !switchSwapRunning) {
       missing = `Nicht genug Rubys: Du hast ${formatRubies(state.rubies)}, es fehlen noch ${formatRubies(Math.max(cost - state.rubies, 1))} – baue deinen ${current.name} weiter aus oder steig im Level auf.`;
     }
     setOfferText('missing', offerMissingEl, missing);
   }
-  offerBtnEl.disabled = !canAfford || !offerConfirmEl.hidden;
+  offerBtnEl.disabled = !canAfford;
+  offerQtyEl.hidden = !forSale || !isAccessory(model);
+  renderOfferButton(model);
+  renderByteroOffer(model); // Halle: Knopf „Bytero zahlt“ (baron.js)
 }
 
 // Detailansicht eines Produkts öffnen
 function openProduct(modelId) {
   if (!getShopItem(modelId)) return;
-  if (selectedProductId !== modelId) offerConfirmEl.hidden = true;
+  if (selectedProductId !== modelId) { disarmOffer(); offerArm.qty = 1; }
   selectedProductId = modelId;
   // "Zurück" führt auf die Seite, zu der das Produkt gehört
   const group = getShopGroup(getShopItem(modelId));
@@ -5375,6 +5537,7 @@ function buySwitch(modelId) {
 
   syncRubies();
   state.rubies -= model.rubyCost; // Bits bleiben vollständig erhalten
+  playSound('purchase');
   state.switchModel = modelId;
   // Alle Upgrades und Freischaltungen starten neu – auch "Der erste Port":
   // Der neue Switch startet mit 0 Ports und eigenem Balancing.
@@ -5389,7 +5552,7 @@ function buySwitch(modelId) {
   lastUnlockAt = Date.now(); // die erste neue Freischaltung folgt mit dem üblichen Abstand
   clearOrdersForNewSwitch(); // offene Aufträge passen nicht mehr zum neuen Switch
   closeShopInfo();
-  offerConfirmEl.hidden = true;
+  disarmOffer();
   saveGame();
 
   playSwitchSwap(() => {
@@ -5409,50 +5572,132 @@ function initShop() {
     });
   });
 
+  // Ein Knopf: erster Klick macht scharf, zweiter Klick am selben Platz kauft
   offerBtnEl.addEventListener('click', () => {
-    if (offerBtnEl.disabled) return;
-    offerConfirmEl.hidden = false;
-    offerYesEl.disabled = false;
-    offerBtnEl.disabled = true;
-    offerYesEl.focus();
-  });
-  offerSwapEl.addEventListener('click', (event) => {
-    const pick = event.target.closest('[data-swap]');
-    if (!pick) return;
-    offerSwap.index = Number(pick.dataset.swap);
-    updateShop();
-    offerSwapEl.querySelector('[aria-checked="true"]').focus(); // Liste wurde neu gezeichnet
-  });
-  offerNoEl.addEventListener('click', () => {
-    offerConfirmEl.hidden = true;
-    updateShop();
-    offerBtnEl.focus();
-  });
-  offerYesEl.addEventListener('click', () => {
-    // Doppelklick-Schutz: nach dem ersten Klick ist der Knopf gesperrt;
-    // buySwitch prüft zusätzlich selbst (läuft der Einbau, ist das Modell
-    // schon gewechselt -> kein zweiter Kauf, keine zweite Abbuchung)
-    if (offerYesEl.disabled || switchSwapRunning) return;
-    // Rack-Produkte (Kapitel 2): eigener Kauf; das Fenster schließt, damit man das Aufstellen sieht
-    const rackItem = getDetailItem();
-    if (isRackProduct(rackItem)) {
-      offerYesEl.disabled = true;
-      offerConfirmEl.hidden = true;
-      // Kabel landen im Inventar: im Shop bleiben, man kauft oft mehrere
-      if (buyRackProduct(rackItem.id) && !rackItem.cableItem) setDockWindow(null);
+    if (offerBtnEl.disabled || switchSwapRunning) return;
+    if (!offerArm.on) { armOffer(); return; }
+    disarmOffer();
+    const item = getDetailItem();
+    // Zubehör: Menge auf einmal, man bleibt im Shop
+    if (isAccessory(item)) {
+      const bought = buyAccessories(item, offerArm.qty);
+      if (bought) {
+        offerArm.done = { at: Date.now() + 1400, count: bought };
+        offerBtnEl.classList.add('is-done');
+        setTimeout(() => { offerBtnEl.classList.remove('is-done'); renderOfferButton(); }, 1400);
+      }
       updateShop();
       return;
     }
+    // Rack-Produkte (Kapitel 2): eigener Kauf; das Fenster schließt, damit man das Aufstellen sieht
+    if (isRackProduct(item)) {
+      if (buyRackProduct(item.id)) setDockWindow(null);
+      updateShop();
+      return;
+    }
+    // buySwitch prüft selbst noch einmal (kein zweiter Kauf, keine zweite Abbuchung)
     const model = SWITCH_MODELS[selectedProductId] || getNextSwitchModel();
     if (!model || model !== getNextSwitchModel() || !canBuyNextSwitch()) {
-      offerConfirmEl.hidden = true;
       updateShop();
       return;
     }
-    offerYesEl.disabled = true;
     setDockWindow(null); // Fenster schließen, damit die Einbau-Animation zu sehen ist
     buySwitch(model.id);
   });
+  // Mengenwähler (nur Zubehör): ändern macht den Knopf wieder unscharf
+  offerQtyEl.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-qty]');
+    const item = getDetailItem();
+    if (!button || !isAccessory(item)) return;
+    const max = getAccessoryMax(item);
+    const step = button.dataset.qty;
+    offerArm.qty = Math.max(1, Math.min(max, step === 'max' ? max : offerArm.qty + Number(step)));
+    playSound('tap');
+    disarmOffer();
+    renderOfferButton(item);
+  });
+}
+
+/* ----- Kaufknopf mit Bestätigung im selben Knopf -----
+ * Erster Klick: Der Knopf wird scharf („Wirklich kaufen? · Preis“, gold), ein
+ * feiner Balken im Knopf läuft in OFFER_ARM_MS leer, dann springt er zurück.
+ * Wichtige Hinweise (confirmText ohne die Frage) stehen klein darunter, bei
+ * Zubehör nicht. Zweiter Klick: Kauf. Zubehör (Kabel, Platten) hat dazu den
+ * Mengenwähler; Switches, Racks, Server und Geräte gibt es nur einzeln. */
+const OFFER_ARM_MS = 4000;
+const offerArm = { on: false, timer: 0, qty: 1, done: null };
+const isAccessory = (item) => Boolean(item && (item.cableItem || item.diskItem || item.batteryItem));
+
+// So viele gehen gerade: Geld, bei Platten höchstens 99 im Fach
+function getAccessoryMax(item) {
+  const price = getItemPrice(item);
+  let max = price ? Math.floor(state.rubies / price) : 99;
+  if (item.diskItem) max = Math.min(max, 99 - (getDiskStock()[item.diskKind] || 0));
+  if (item.batteryItem) max = Math.min(max, 99 - getBatteryStock());
+  return Math.max(1, Math.min(99, max));
+}
+
+function renderOfferButton(item = getDetailItem()) {
+  const accessory = isAccessory(item);
+  if (accessory) offerArm.qty = Math.max(1, Math.min(offerArm.qty, getAccessoryMax(item)));
+  const count = accessory ? offerArm.qty : 1;
+  const total = formatRubies(getItemPrice(item) * count);
+  const text = offerArm.done && Date.now() < offerArm.done.at
+    ? (offerArm.done.count > 1 ? `${offerArm.done.count} gekauft ✓` : 'Gekauft ✓')
+    : offerArm.on ? `${count > 1 ? `Wirklich ${count} kaufen?` : 'Wirklich kaufen?'} · ${total}`
+    : count > 1 ? `${count} kaufen · ${total}` : 'Jetzt kaufen';
+  if (offerBtnEl.textContent !== text) offerBtnEl.textContent = text;
+  const qty = String(count);
+  if (offerQtyNumEl.textContent !== qty) offerQtyNumEl.textContent = qty;
+}
+
+function armOffer() {
+  const item = getDetailItem();
+  offerArm.on = true;
+  offerArm.done = null;
+  offerBtnEl.classList.remove('is-armed');
+  void offerBtnEl.offsetWidth; // Balken von vorn
+  offerBtnEl.classList.add('is-armed');
+  offerBtnEl.style.setProperty('--arm-ms', `${OFFER_ARM_MS}ms`);
+  offerConfirmTextEl.hidden = isAccessory(item) || !offerConfirmTextEl.textContent.trim();
+  clearTimeout(offerArm.timer);
+  offerArm.timer = setTimeout(disarmOffer, OFFER_ARM_MS);
+  playSound('tap');
+  renderOfferButton(item);
+}
+
+function disarmOffer() {
+  clearTimeout(offerArm.timer);
+  if (!offerArm.on) return;
+  offerArm.on = false;
+  offerBtnEl.classList.remove('is-armed');
+  offerConfirmTextEl.hidden = true;
+  renderOfferButton();
+}
+
+// Zubehör in Menge kaufen: einmal abbuchen, alles ins Inventar bzw. Fach
+function buyAccessories(item, wanted) {
+  if (getRackProductStatus(item) !== 'affordable') return 0;
+  const price = getItemPrice(item);
+  const count = Math.min(wanted, getAccessoryMax(item), price ? Math.floor(state.rubies / price) : wanted);
+  if (count < 1) return 0;
+  syncRubies();
+  state.rubies -= price * count;
+  playSound('purchase');
+  if (item.batteryItem) {
+    addBatteries(count);
+    if (isDeviceView()) renderDeviceView();
+  } else if (item.diskItem) {
+    const stock = getDiskStock();
+    stock[item.diskKind] = (stock[item.diskKind] || 0) + count;
+    if (isDeviceView()) renderDeviceView();
+  } else {
+    const { stock } = state.rack.patch;
+    stock[item.id] = (stock[item.id] || 0) + count;
+  }
+  saveGame();
+  updateUI();
+  return count;
 }
 
 /*
@@ -5748,7 +5993,7 @@ document.querySelectorAll('.dock-window').forEach((win) => {
 });
 let openDockWindow = null; // Name des offenen großen Fensters oder null
 // Fenster an der Stelle der Upgrade-Spalte (gleiches Aussehen, die Spalte weicht aus)
-const COLUMN_WINDOWS = ['orders', 'vlans', 'base', 'customers', 'renovation', 'achievements'];
+const COLUMN_WINDOWS = ['orders', 'vlans', 'base', 'customers', 'server', 'disks', 'renovation', 'phone', 'achievements'];
 
 // Ist das Fenster gerade zu sehen? (Upgrades: ausgefahren und nicht verdeckt)
 function isDockOpen(name) {
@@ -5780,6 +6025,7 @@ function applyDockState() {
 
 function setUpgradesOpen(open) {
   if (state.shopOpen === open) return;
+  playSound(open ? 'open' : 'close');
   if (!open) closeShopInfo(); // offene "?"-Beschreibung gehört zur Spalte
   state.shopOpen = open;
   applyDockState();
@@ -5789,16 +6035,22 @@ function setUpgradesOpen(open) {
 // Großes Fenster öffnen (name) oder schließen (null)
 function setDockWindow(name) {
   if (openDockWindow === name) return;
+  playSound(name === 'shop' ? 'shopOpen' : name ? 'open' : 'close');
   if (openDockWindow === 'shop') closeShopPortal(); // Shop klappt zur Lichtlinie zusammen
   if (openDockWindow) hideDockWindow(dockWindows[openDockWindow]);
   openDockWindow = name;
-  if (name) showDockWindow(dockWindows[name]);
+  if (name) {
+    showDockWindow(dockWindows[name]);
+  }
   if (name === 'orders') renderOrders(); // Inhalt sofort, nicht erst im nächsten Takt
   if (name === 'achievements') renderAchievements();
   if (name === 'base') renderBase();
   if (name === 'renovation') renderRenovation();
+  if (name === 'phone') openBaron();
   if (name === 'customers') renderCustomers();
   if (name === 'vlans') renderVlans();
+  if (name === 'server') renderServerView(true);
+  if (name === 'disks') renderDisksOverview(true); // nas.js
   // Shop: Portal-Öffnung, die Website "lädt" ab der Mitte (bei jedem Öffnen)
   if (name === 'shop') playShopPortal();
   // Shop öffnen schließt alle anderen Fenster – auch die Upgrade-Spalte fährt ein
@@ -5851,6 +6103,8 @@ function onDockButton(name) {
   if (name === 'base' && isDockOpen('base')) staggerBase();
   if (name === 'renovation' && isDockOpen('renovation')) staggerBase(renovationBodyEl);
   if (name === 'vlans' && isDockOpen('vlans')) staggerBase(vlansBodyEl);
+  if (name === 'server' && isDockOpen('server')) staggerBase(document.getElementById('server-body'));
+  if (name === 'disks' && isDockOpen('disks')) staggerBase(document.getElementById('disks-body'));
 }
 
 function initDock() {
@@ -5861,7 +6115,7 @@ function initDock() {
     button.addEventListener('click', () => {
       const name = openDockWindow;
       closeDockWindow();
-      if (name) dockButtons[name].focus({ preventScroll: true });
+      if (dockButtons[name]) dockButtons[name].focus({ preventScroll: true });
     });
   });
   Object.values(dockWindows).forEach((win) => { win.inert = true; });
@@ -6460,6 +6714,7 @@ function claimAllOrders(sourceEl) {
     addOrderHistory(order, 'claimed', rewards);
   });
   state.orders.active = state.orders.active.filter((order) => order.status !== 'done');
+  playSound('reward');
   if (sourceEl) showOrderPop(sourceEl, `${done.length} abgeholt ✓`);
   updateUI();
   saveGame();
@@ -6483,6 +6738,7 @@ function claimOrder(id, sourceEl) {
   state.orders.completed += 1;
   state.orders.completedByTier[order.tier] += 1;
   addOrderHistory(order, 'claimed', texts);
+  playSound('reward');
   if (sourceEl) showOrderPop(sourceEl, texts.join('  ·  '));
   updateUI();
   saveGame();
@@ -7007,7 +7263,7 @@ const dockBaseEl = document.getElementById('dock-base');
 const baseWindowEl = document.getElementById('base-window');
 const baseBodyEl = document.getElementById('base-body');
 const garageEl = document.getElementById('garage');
-const baseView = { mode: null, confirm: false };
+const baseView = { mode: null, confirm: false, jungleConfirm: false }; // jungleConfirm: Deal mit Bytero (baron.js)
 
 // Ist der V3 voll ausgebaut? (alle 24 Ports + alle 4 SFP-Module)
 function isV3Complete() {
@@ -7093,11 +7349,14 @@ function getBaseNextStep() {
   if (!getConnectedCustomers().length && !getBestRackPorts()) {
     return { title: 'Kauf deinen ersten Port', text: 'Klick im Rack auf deinen Racky und kauf dort einen Port. Erst dann melden sich Kunden für dein Patchpanel.' };
   }
+  const jungleStep = getJungleNextStep(); // Keller voll: Deal mit Bytero (baron.js)
+  if (jungleStep) return jungleStep;
   if (!getConnectedCustomers().length) {
     return { title: 'Schließ deinen ersten Kunden an', text: 'Klick auf das Patchpanel oben am Rack, nimm eine Anfrage an und steck ein Kabel ein.' };
   }
   const small = getRackSize() < RACK6_PRODUCT.he;
-  const second = getRackTotal() > 1;
+  const total = getRackTotal();
+  const servers = getServers().length;
   const count = getRackSwitchCount();
   const price = formatRubies(getItemPrice(SWITCH_MODELS.racky1));
   if (small && getFreeRackSlot() < 0) {
@@ -7106,9 +7365,11 @@ function getBaseNextStep() {
   if (!small && getPanel().jacks.length < PANEL_MODELS.patch12.jacks) {
     return { title: 'Mehr Kunden', text: `Auf das neue Rack passt das ${PANEL12_PRODUCT.name} (${formatRubies(PANEL12_PRICE)}): 3 statt 2 Kunden je Switch. Alle, die schon online sind, bleiben es.` };
   }
-  const nextPanel = PANEL_PRODUCTS.find((item) => item.panelRack === getPatch().panels.length);
-  if (nextPanel && hasSwitchInRack(nextPanel.panelRack)) {
-    return { title: `Kunden für Rack ${nextPanel.panelRack + 1}`, text: `Dein ${nextPanel.panelRack > 1 ? 'drittes' : 'zweites'} Rack hat noch keine Leitung nach draußen. Das ${nextPanel.name} (${formatRubies(nextPanel.rubyCost)}) bringt Platz für 12 weitere Kunden.` };
+  if (Object.values(state.rack.store).some(Boolean)) {
+    return { title: 'Da liegt noch etwas', text: 'In deinem Inventar wartet Hardware auf ihren Einbau. Oben in diesem Fenster geht es los.' };
+  }
+  if (isInCellar() && servers && getPatch().panels.length < total) {
+    return { title: 'Noch mehr Kunden', text: `Ein Rack hat noch kein Patchpanel. Ein weiteres (${formatRubies(getItemPrice(PANEL12_PRODUCT))}) bringt 12 Anschlüsse, Server versorgen sie genauso wie Switches.` };
   }
   if (getHeatPercent() >= 8 && hasRenovation('fan')) {
     return { title: 'Zeit für eine Klimaanlage', text: `Der Ventilator schafft es nicht mehr: ${Math.round(getCellarTemp())} °C, ${getHeatPercent()} % weniger Produktion. Mit der Klimaanlage (${formatRubies(AC_PRICE)}, Fenster „Renovierung“) ist die Bremse ganz weg, dazu gibt es ${formatBonus(AC_BONUS)} Produktion.` };
@@ -7116,9 +7377,11 @@ function getBaseNextStep() {
   if (getHeatPercent() >= 3 && !hasRenovation('fan')) {
     return { title: 'Hier drin wird es heiß', text: `${Math.round(getCellarTemp())} °C, die Produktion läuft ${getHeatPercent()} % langsamer. Ein Standventilator (${formatRubies(FAN_PRICE)}, Fenster „Renovierung“) halbiert die Bremse.` };
   }
-  if (second && getFreeRackSlot() >= 0) {
-    const v2 = SWITCH_MODELS.racky2;
-    return { title: 'Füll deine Racks', text: `Noch ${getFreeRackSlotCount()} HE frei. Ein Racky V1 (${price}) ist der schnelle Lückenfüller, ein ${v2.name.replace('SculptNet ', '')} (${formatRubies(getItemPrice(v2))}) bringt viel mehr. Tauschen kannst du später immer noch.` };
+  if (servers && getServerThrottle() < 1) {
+    return { title: 'Engpass in der Leitung', text: `Deine Server brauchen ${getLineDemand()} Leitung, deine Switches liefern ${formatLine(getLineSupply())}. ${getRackSwitchCount('racky1') ? 'Ein voller Racky V2 liefert doppelt so viel wie ein V1. Zeit zum Tauschen.' : 'Bau die Ports deiner Switches weiter aus.'}` };
+  }
+  if (total > 1 && servers < SERVER_PRICES.length && getServerStarts().length) {
+    return { title: servers ? 'Noch ein Server' : 'Dein erster Server', text: `Hier ist noch Platz für einen ${SERVER_PRODUCT.name} (${formatRubies(getItemPrice(SERVER_PRODUCT))}). Er macht aus der Arbeit deiner Switches noch mehr Bits.` };
   }
   if (count < Math.min(getRackSize(), getPowerSlots())) {
     // Ab dem fünften Switch sind alle Anschlüsse des Patchpanels schon versorgt
@@ -7130,18 +7393,23 @@ function getBaseNextStep() {
   }
   if (isInCellar() && getRackSwitchCount('racky1')) {
     const v2 = SWITCH_MODELS.racky2;
-    return { title: 'Tausch die alten Switches', text: `Der ${v2.name} hat 24 Ports und ist viel stärker. Mit einem V1 in Zahlung kostet er dich noch ${formatRubies(getNetPrice(v2))} (im Shop unter „Hardware“).` };
+    return { title: 'Mach Platz für den V2', text: `Der ${v2.name} hat 24 Ports und ist viel stärker (${formatRubies(getItemPrice(v2))}). Verkauf dafür einen alten V1: Knopf „Bearbeiten“ unten rechts in der Raumansicht.` };
+  }
+  if (getSite() === 'jungle' && getRackSwitchCount('racky2') && !getRackSwitchCount('racky3')) { // nur bis zum ersten V3
+    const v3 = SWITCH_MODELS.racky3;
+    return { title: 'Der Racky V3 ist da', text: `Der ${v3.name} bringt das Zehnfache des V2, mit VLANs und vier SFP-Schächten (${formatRubies(getItemPrice(v3))}). Verkauf dafür einen V2: Knopf „Bearbeiten“ unten rechts in der Raumansicht.` };
   }
   const goal = getRackBonusSteps().find((step) => countRackUnits(step.ports) < step.switches);
   if (goal) {
-    return { title: `Hol alles aus ${isInCellar() ? 'dem Keller' : 'der Garage'} heraus`, text: `Baue ${goal.switches} Switches auf ${goal.ports} Ports aus, dann produziert das ganze Rack ${formatBonus(goal.bonus)}.` };
+    return { title: `Hol alles aus ${{ garage: 'der Garage', cellar: 'dem Keller', jungle: 'der Halle' }[getSite()]} heraus`, text: `Baue ${goal.switches} Switches auf ${goal.ports} Ports aus, dann produziert das ganze Rack ${formatBonus(goal.bonus)}.` };
   }
   if (isInCellar() && state.rack.units.some((unit, i) => unit && hasFreeVlanPort(i))) {
     return { title: 'Teil die VLANs ein', text: 'Auf einem Racky V2 sind noch Ports ohne VLAN. Zoom ihn heran und öffne „VLANs“ im Aktionsmenü.' };
   }
-  if (isInCellar() && !second) return { title: 'Ein zweites Rack', text: `Mehr passt in dieses Rack nicht hinein. Auf den Platz links daneben schon: ${RACK_B_PRODUCT.name} (${formatRubies(RACK_B_PRICE)}) gibt es im Shop.` };
-  if (isInCellar() && getRackTotal() < 3) return { title: 'Ein drittes Rack', text: `Beide Racks laufen, aber rechts ist noch ein Platz frei. Das ${RACK_C_PRODUCT.name} (${formatRubies(RACK_C_PRICE)}) gibt es im Shop. Danach ist der Keller wirklich voll.` };
-  if (isInCellar()) return { title: 'Alle drei Racks laufen!', text: 'Achtzehn Switches, kein freier Platz. Der Keller ist voll ausgebaut. ' + (hasAc() ? 'Nur das Rohr in der Ecke klingt neuerdings anders.' : 'Ist dir auch so warm?') };
+  if (isInCellar() && total === 1) return { title: 'Ein zweites Rack', text: `Mehr passt in dieses Rack nicht hinein, daneben schon. Noch ein ${RACK6_PRODUCT.name} kostet ${formatRubies(getItemPrice(RACK6_PRODUCT))}. Danach gibt es Server im Shop.` };
+  if (isInCellar()) return { title: getSite() === 'jungle' ? 'Die Halle läuft!' : 'Beide Racks laufen!', text: `${count} Switches, ${serversText(servers)}. ` + (getSite() === 'jungle'
+    ? (hasDieter() ? 'Dieter hat den Monitor im Blick. Tipp ihn an, wenn du den Überblick verlierst.' : 'Nebenan wird gepackt. Du hast nichts gesehen.')
+    : `Der Keller ist voll. ${hasAc() ? 'Nur das Rohr in der Ecke klingt neuerdings anders.' : 'Ist dir auch so warm?'}`) };
   return canMoveToCellar()
     ? { title: 'Pack die Kisten', text: 'Du hast alles, was du für den Keller brauchst. Oben geht es zum Umzug.' }
     : { title: 'Garage voll ausgebaut!', text: `Mehr geht an dieser Steckdose nicht. Spar ${formatRubies(CELLAR_PRICE)} für den Umzug in den Keller.` };
@@ -7151,14 +7419,19 @@ function getBaseNextStep() {
  * Beide teilen sich dieselbe Szene (#garage): Rack, Schreibtisch, Monitor und
  * Katze sind dieselben und ziehen wirklich um. Nur der Raum dahinter wechselt
  * (index.html .only-garage / .only-cellar, Klasse .is-cellar). */
-const getSite = () => (state.garage && state.garage.site === 'cellar' ? 'cellar' : 'garage');
-const isInCellar = () => getSite() === 'cellar';
+const getSite = () => (state.garage && SITE_ORDER.includes(state.garage.site) ? state.garage.site : 'garage');
+// Ab dem Keller gilt alles, was für den Keller gebaut wurde (mehrere Racks, Hitze, Klima), auch in der Halle
+const isInCellar = () => getSite() !== 'garage';
+// Standort schon erreicht? (Angebote und Errungenschaften ab diesem Standort)
+const hasReachedSite = (site) => SITE_ORDER.indexOf(getSite()) >= SITE_ORDER.indexOf(site);
 const getSiteInfo = () => SITES[getSite()];
-// So viele Switches schafft der Strom am Standort (Garage: 4)
-const getPowerSlots = () => Math.floor(getSiteInfo().watt / RACKY_W);
+// So viele Switches laufen am Standort (Garage: 4 wegen der Steckdose, Keller: SWITCH_MAX)
+const getPowerSlots = () => Math.min(getSwitchMax(), Math.floor(getSiteInfo().watt / RACKY_W));
 // So viele Rackys lassen sich hier höchstens kaufen (Preisstaffel)
-const getRackyLimit = () => Math.min(RACKY_PRICES.length, getPowerSlots(), Math.max(RACK_HE, getRackSize()));
-const getRackBonusSteps = () => RACK_BONUS.filter((step) => step.switches <= Math.min(getRackSize(), getPowerSlots()));
+const getRackyLimit = getPowerSlots;
+const getRackBonusSteps = () => RACK_BONUS.filter((step) => step.switches <= Math.min(getRackSize(), getPowerSlots()) && (!step.servers || getRackTotal() > 1));
+const isBonusStepDone = (step) => countRackUnits(step.ports) >= step.switches && getServers().length >= (step.servers || 0);
+const serversText = (count) => (count === 1 ? '1 Server' : `${count} Server`);
 
 // Gezeigter Standort: folgt dem Spielstand, im Umzugsfilm erst hinter dem verdeckten Bild
 const siteView = { shown: 'garage' };
@@ -7168,11 +7441,13 @@ const getShownSite = () => siteView.shown;
 const SITE_CABLE = {
   garage: 'M372 262C396 284 420 271 446 271H596Q608 271 608 259V200Q608 186 620 186',
   cellar: 'M330 266C346 290 372 277 396 277H632Q645 277 645 265V228Q645 217 654 217',
+  jungle: 'M330 266C346 290 372 277 396 277H632Q645 277 645 265V228Q645 217 654 217',
 };
 
 // Szene (echte Garage oder ihre Kopie im Film) auf einen Standort stellen
 function dressSite(sceneEl, site) {
-  sceneEl.classList.toggle('is-cellar', site === 'cellar');
+  sceneEl.classList.toggle('is-cellar', site !== 'garage'); // Halle: Racks und Technik wie im Keller
+  sceneEl.classList.toggle('is-jungle', site === 'jungle');
   sceneEl.querySelectorAll('.garage-cable path').forEach((path) => path.setAttribute('d', SITE_CABLE[site]));
 }
 
@@ -7190,7 +7465,7 @@ function showSite(site = getSite()) {
 }
 
 // Verbrauch der laufenden Switches (Fenster "Basis")
-const getPowerW = (count = getRackSwitchCount()) => count * RACKY_W;
+const getPowerW = () => getRackSwitchCount() * RACKY_W + getServers().length * SERVER_W;
 const formatWatt = (watt) => `${watt.toLocaleString('de-DE')} W`;
 
 // Alles erfüllt für den Umzug? (alle Switches voll ausgebaut, Rubys gespart)
@@ -7212,17 +7487,9 @@ function getCellarHtml() {
       <section class="base-cellar${ready ? ' is-ready' : ''}" aria-label="Nächster Standort">
         <span class="base-next-kicker">Nächster Standort</span>
         <b>Keller unter einem Bürohaus</b>
-        <p>Starkstrom für alle 6 Switches und Platz für weitere Racks. Es zieht alles mit: Rack, Switches, Kunden, Kabel, Bits und Rubys. Nur die Garage bleibt hier.</p>
+        <p>Starkstrom für 6 Switches und Platz für zwei weitere Racks voller Server. Es zieht alles mit: Rack, Switches, Kunden, Kabel, Bits und Rubys. Nur die Garage bleibt hier.</p>
         <ul>${checks.map(([done, text]) => `<li class="${done ? 'is-done' : ''}">${text}</li>`).join('')}</ul>
-        ${baseView.cellarConfirm && ready ? `
-        <div class="base-confirm" role="alertdialog" aria-label="Umzug bestätigen">
-          <p>Wirklich umziehen? Dafür werden <b>${formatRubies(CELLAR_PRICE)}</b> abgebucht. In die Garage kommst du nicht mehr zurück.</p>
-          <div class="base-actions">
-            <button type="button" class="base-btn is-primary" data-base="cellar-yes">Ja, ab in den Keller</button>
-            <button type="button" class="base-btn" data-base="cellar-no">Abbrechen</button>
-          </div>
-        </div>` : `
-        <button type="button" class="base-btn is-primary is-wide" data-base="cellar"${ready ? '' : ' disabled'}>${ready ? `Umziehen · ${formatRubies(CELLAR_PRICE)}` : 'Noch nicht so weit'}</button>`}
+        <button type="button" class="base-btn is-primary is-wide" data-base="cellar"${ready ? '' : ' disabled'}>${ready ? `Umziehen · ${formatRubies(CELLAR_PRICE)}` : 'Noch nicht so weit'}</button>
       </section>`;
 }
 
@@ -7257,134 +7524,82 @@ function moveToCellar() {
   return true;
 }
 
-/* Guthaben im Fenster "Basis" (Kapitel 2): Bits aller Rack-Switches zusammen
- * (sie zahlen in denselben Bestand ein) mit ihrer gemeinsamen Produktion,
- * darunter die Rubys. Aussehen wie die Währungsleiste (.wallet-item). */
-const BASE_FUNDS_HTML = `
-      <div class="base-funds">
-        <div class="wallet-item base-fund-bits" title="Bits aller Switches im Rack zusammen">
-          <span class="wallet-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M12 7h5M12 17h5"/></svg></span>
-          <span class="wallet-body">
-            <span class="wallet-head"><span class="wallet-name">Bits gesamt</span><span id="base-bits" class="wallet-amount"></span></span>
-            <span class="wallet-head base-fund-sub"><span id="base-bits-from"></span><span id="base-bits-rate"></span></span>
-          </span>
-        </div>
-        <div class="wallet-item">
-          <span class="wallet-icon" aria-hidden="true"><svg class="ruby-icon" viewBox="0 0 24 24"><path class="ruby-facet-a" d="M7 3h10l5 6-10 12L2 9z"/><path class="ruby-facet-b" d="M2 9h20L12 21z"/><path class="ruby-facet-c" d="M7 3l2 6h6l2-6M9 9l3 12 3-12"/></svg></span>
-          <span class="wallet-body">
-            <span class="wallet-head"><span class="wallet-name">Rubys</span><span id="base-rubies" class="wallet-amount"></span></span>
-          </span>
-        </div>
-      </div>`;
-
-// Zahlen des Guthabens, im Spieltakt; Texte nur bei Änderung schreiben
-function updateBaseFunds() {
-  if (!document.getElementById('base-bits')) return; // Angebot in Kapitel 1
-  const count = getRackSwitchCount();
-  const texts = {
-    'base-bits': formatBits(state.bits),
-    'base-bits-from': count ? `${count} ${count === 1 ? 'Switch' : 'Switches'} im Rack` : 'Noch kein Switch im Rack',
-    'base-bits-rate': `+${formatRate(getEffectiveBitsPerSecond())}`,
-    'base-rubies': formatRubies(state.rubies, false),
-  };
-  Object.entries(texts).forEach(([id, text]) => {
-    const el = document.getElementById(id);
-    if (el.textContent !== text) el.textContent = text;
+// Umzug in die Dschungelhalle (nach Anruf 4, baron.js canFlyToJungle). Kostet
+// nichts mehr, die Anzahlung ist bezahlt. Danach der Film (umzug-dschungel.js).
+function moveToJungle() {
+  if (garageMove.running || garageCam.busy || rackFx.busy || switchSwapRunning || introRunning) return false;
+  if (!canFlyToJungle()) return false;
+  state.garage.site = 'jungle';
+  state.garage.jungleAt = Date.now();
+  garageMove.running = true;
+  saveGame();
+  if (openDockWindow) setDockWindow(null);
+  playJungleFilm({
+    onCovered() {
+      garageCam.view = 'rack';
+      showSite();
+      updateBase();
+      measureRackMini();
+      updateGarageGreeting();
+    },
+    done() {
+      garageMove.running = false;
+      updateUI();
+      updateAchievements(); // jetzt "Keine weiteren Fragen"
+    },
   });
+  updateUI();
+  return true;
 }
 
-// Rack-Bonus im Fenster "Basis": die Stufen mit aktuellem Stand
-function getRackBonusHtml() {
-  const bonus = getRackBonus();
-  const steps = getRackBonusSteps();
-  const next = steps.find((step) => countRackUnits(step.ports) < step.switches);
-  const hint = next
-    ? `Nächste Stufe: ${next.switches} Switches mit je ${next.ports} Ports (${countRackUnits(next.ports)} von ${next.switches}).`
-    : 'Du hast alle Stufen erreicht.';
-  return `
-      <section class="rack-bonus" aria-label="Rack-Bonus">
-        <div class="rack-bonus-head"><b>Rack-Bonus</b><span>${bonus ? `${formatBonus(bonus)} aktiv` : 'noch keiner'}</span></div>
-        <p>Gut ausgebaute Switches verstärken das ganze Rack. ${hint}</p>
-        <ol style="--n: ${steps.length > 8 ? 3 : steps.length > 5 ? 4 : steps.length}">${steps.map((step) => `<li class="${countRackUnits(step.ports) >= step.switches ? 'is-done' : ''}" title="${step.switches} Switches mit je ${step.ports} Ports"><b>${step.switches} × ${step.ports}</b><span>${formatBonus(step.bonus)}</span></li>`).join('')}</ol>
-      </section>`;
-}
-
-// Einschübe im Fenster "Basis" (ab dem Keller): einzeln ausbauen, Kaufpreis zurück
-function getRackListHtml() {
-  if (!isInCellar() || !getRackSwitchCount()) return '';
-  const last = getRackSwitchCount() === 1;
-  const ask = baseView.removeAsk;
-  return `
-      <section class="rack-bonus rack-list" aria-label="Switches im Rack">
-        <div class="rack-bonus-head"><b>${getRackTotal() > 1 ? 'Deine Switches' : 'Switches im Rack'}</b></div>
-        <p>Ausbauen macht Platz und bringt den Kaufpreis zurück.${last ? ' Der letzte Switch bleibt drin.' : ''}</p>
-        <ul>${state.rack.units.map((unit, i) => (getRackTotal() > 1 && i % RACK_HE === 0 ? `<li class="is-rack"><b>Rack ${getRackOf(i) + 1}</b></li>` : '') + (unit ? `<li>
-          <span><b>HE ${getHeOf(i)}</b> ${SWITCH_MODELS[unit.model].name.replace('SculptNet ', '')} · ${portsText(getRackUnitPorts(i))}</span>
-          ${ask === i ? `<div class="base-confirm" role="alertdialog" aria-label="Ausbau bestätigen">
-            <p>Du bekommst ${formatRubies(getUnitRefund(unit.model))} zurück. ${getLossText(i)}</p>
-            <div class="base-actions">
-              <button type="button" class="base-btn is-primary" data-base="remove-yes" data-unit="${i}">Ausbauen</button>
-              <button type="button" class="base-btn" data-base="remove-no">Abbrechen</button>
-            </div></div>` : `<button type="button" class="base-btn" data-base="remove" data-unit="${i}"${last ? ' disabled' : ''} aria-label="Switch in ${getHeText(i)} ausbauen">Ausbauen</button>`}</li>` : `<li class="is-empty"><span><b>HE ${getHeOf(i)}</b> frei</span></li>`)).join('')}</ul>
-      </section>`;
+// Bits, Rubys und ihre Quellen im Fenster "Basis" (Kapitel 2), im Spieltakt (basis.js)
+function updateBaseFunds() {
+  if (document.getElementById('base-src-bits')) updateBaseSources();
 }
 
 // Inhalt des Fensters "Basis": Angebot (Kapitel 1) oder Garage (Kapitel 2)
 function renderBase() {
-  const rackKey = state.rack ? `${getSite()}:${Math.round(getCellarTemp())}:${getHeatPercent()}:${hasAc()}:${baseView.removeAsk}:${state.rack.units.map((unit) => unit && unit.model).join()}:${getCustomerRubies()}:${baseView.cellarConfirm}:${getRackSize()}:${state.garage.blackoutAt}:${state.rubies >= CELLAR_PRICE}:${state.rack.main}:${state.rack.units.map((unit, i) => (unit ? getRackUnitPorts(i) : '-')).join()}:${state.rack.patch ? getJackTotal() : ''}:${state.rack.patch ? getConnectedCustomers().map((c) => c.id).join() : 'x'}` : 'none';
-  const mode = isChapter2() ? `garage:${rackKey}` : baseView.confirm ? 'confirm' : 'offer';
+  const rackKey = state.rack ? `${getRacksKey()}:${getSite()}:${Math.round(getCellarTemp())}:${getHeatPercent()}:${hasAc()}:${state.rack.units.map((unit) => unit && unit.model).join()}:${getCustomerRubies()}:${baseView.cellarConfirm}:${getRackSize()}:${state.garage.blackoutAt}:${state.rubies >= CELLAR_PRICE}:${state.rack.main}:${state.rack.units.map((unit, i) => (unit ? getRackUnitPorts(i) : '-')).join()}:${state.rack.patch ? getJackTotal() : ''}:${state.rack.patch ? getConnectedCustomers().map((c) => c.id).join() : 'x'}` : 'none';
+  // Kapitelabschluss (kapitel.js): vor dem V3-Verkauf immer, vor dem Keller nach "Umziehen"
+  // Deal mit Don Bytero (baron.js): Anzahlung als Kapitelabschluss 'jungle'
+  const jungleKey = isInCellar() ? `${canFlyToJungle()}:${hasJungleOffer()}:${isJunglePaid()}:${isCellarFull()}:${state.rubies >= JUNGLE_PRICE}` : '';
+  const mode = isChapter2()
+    ? (baseView.cellarConfirm && canMoveToCellar() ? 'moment:cellar'
+      : baseView.jungleConfirm && canPayJungle() ? 'moment:jungle' : `garage:${rackKey}:${jungleKey}`)
+    : 'moment:garage';
   const next = getBaseNextStep();
   const site = getSiteInfo();
   if (baseView.mode !== mode) {
     baseView.mode = mode;
-    baseBodyEl.innerHTML = mode.startsWith('garage') ? `
-      <header class="base-hero">
+    // Aufbau (basis.js): Kopf, Bits und Rubys mit ihren Quellen, Strom & Klima,
+    // Inventar, Rack-Bonus, Umzug, Nächster Schritt, unten zugeklappt die Details
+    baseSrcView.fresh = true;
+    baseBodyEl.innerHTML = mode.startsWith('moment:') ? getMomentHtml(mode.slice(7)) : `
+      <header class="base-hero is-compact">
         <span class="base-hero-icon">${isInCellar() ? CELLAR_ICON : BASE_ICON}</span>
         <span class="base-kicker">Deine Basis</span>
         <h2 class="base-title">${site.title}</h2>
-        <p class="base-text">${site.text}</p>
-      </header>${BASE_FUNDS_HTML}
-      <dl class="base-facts">
-        <div><dt>Eingezogen</dt><dd>${formatGarageDate(isInCellar() ? state.garage.cellarAt || Date.now() : state.garage.movedInAt)}</dd></div>
-        <div><dt>Stellfläche</dt><dd>${isInCellar() ? `3 Plätze, ${getRackTotal()} belegt` : '1 Platz für ein Server-Rack'}</dd></div>
-        <div><dt>Server-Rack</dt>${state.rack
-          ? `<dd>${getRackTotal() > 1 ? `${getRackTotal()} × ${RACK_HE}` : getRackSize()} HE${state.rack.patch ? ` + ${state.rack.patch.panels.length > 1 ? `${state.rack.patch.panels.length} Patchpanels` : 'Patchpanel'}` : ''} · ${getRackSwitchCount()} belegt</dd>`
-          : '<dd class="is-empty">Noch keins</dd>'}</div>
-        ${state.rack && state.rack.patch ? `<div><dt>Kunden</dt><dd>${getConnectedCustomers().length} von ${getJackTotal()} · +${formatRubies(getCustomerRubies())}/min</dd></div>` : ''}
-        <div><dt>Strom</dt><dd class="base-power${getRackSwitchCount() >= getPowerSlots() ? ' is-full' : ''}" title="${site.powerInfo}">${getPowerW().toLocaleString('de-DE')} von ${formatWatt(site.watt)}<span class="base-power-bar" style="--p: ${Math.round((getPowerW() / site.watt) * 100)}%"></span></dd></div>
-        ${isInCellar() && getRackSwitchCount() ? `<div><dt>Temperatur</dt><dd class="base-heat${getHeatPercent() ? ' is-hot' : ''}" title="Ab ${HEAT_WARM_C} °C bremst die Hitze die Produktion. Rubys und Klicks bleiben gleich.">${Math.round(getCellarTemp())} °C${getHeatPercent() ? ` · −${getHeatPercent()} % Produktion` : hasAc() ? ` · ${formatBonus(AC_BONUS)} Produktion` : ' · alles im grünen Bereich'}</dd></div>` : ''}
-      </dl>${state.rack ? getCellarHtml() + getRackBonusHtml() + getRackListHtml() : ''}
+      </header>
+      <section id="base-src-bits" class="base-src is-bits" aria-label="Bits gesamt und woher sie kommen"></section>
+      <section id="base-src-rubies" class="base-src is-rubies" aria-label="Rubys gesamt und woher sie kommen"></section>
+      ${getBaseClimateHtml(site)}
+      ${state.rack ? getStoreHtml() + getRackBonusTrackHtml() + getCellarHtml() + getJungleHtml() : ''}
       <div class="base-next">
         <span class="base-next-kicker">Nächster Schritt</span>
         <b>${next.title}</b>
         <span>${next.text}</span>
-      </div>` : `
-      <header class="base-hero">
-        <span class="base-hero-icon">${BASE_ICON}</span>
-        <span class="base-kicker">Kapitel 2 wartet</span>
-        <h2 class="base-title">Deine erste Garage</h2>
-        <p class="base-text">Dein SculptNet V3 läuft am Limit. Verkauf ihn und erfüll dir einen Traum: eine eigene Garage als erste Basis für dein Netzwerk.</p>
-      </header>
-      <div class="base-deal">
-        <div class="base-deal-row"><span>Verkauf SculptNet V3</span><b class="is-plus">+${formatRubies(GARAGE_PRICE)}</b></div>
-        <div class="base-deal-row"><span>Alte Garage</span><b class="is-minus">−${formatRubies(GARAGE_PRICE)}</b></div>
-        <div class="base-deal-row is-total"><span>Dein Guthaben danach</span><b id="base-balance"></b></div>
       </div>
-      <div class="base-lists">
-        <div class="base-list is-keep"><span class="base-list-title">Bleibt dir</span>
-          <ul><li>Rubys</li><li>Level</li><li>Gadgets</li><li>Cosmetics</li></ul></div>
-        <div class="base-list is-lose"><span class="base-list-title">Geht weg</span>
-          <ul><li>SculptNet V3 mit allen Upgrades</li><li>Alle Bits – Neuanfang</li></ul></div>
-      </div>
-      ${mode === 'confirm' ? `
-      <div class="base-confirm" role="alertdialog" aria-label="Verkauf bestätigen">
-        <p>Wirklich verkaufen? Das lässt sich nicht rückgängig machen.</p>
-        <div class="base-actions">
-          <button type="button" class="base-btn is-primary" data-base="yes">Ja, verkaufen &amp; einziehen</button>
-          <button type="button" class="base-btn" data-base="no">Abbrechen</button>
-        </div>
-      </div>` : `
-      <button type="button" class="base-btn is-primary is-wide" data-base="sell">V3 verkaufen &amp; einziehen</button>`}`;
+      <details class="base-details"${baseView.details ? ' open' : ''}>
+        <summary>Details</summary>
+        <dl class="base-facts">
+        <div><dt>Eingezogen</dt><dd>${formatGarageDate(isInCellar() ? state.garage.cellarAt || Date.now() : state.garage.movedInAt)}</dd></div>
+        <div><dt>Stellfläche</dt><dd>${getSite() === 'jungle' ? `3 Plätze für Hochracks, ${getHallTallCount()} stehen` : isInCellar() ? `2 Plätze, ${getRackTotal()} belegt` : '1 Platz für ein Server-Rack'}</dd></div>
+        <div><dt>Server-Rack</dt>${state.rack
+          ? `<dd>${getRackTotal() > 1 ? `${getRackTotal()} × ${RACK_HE}` : getRackSize()} HE${state.rack.patch ? ` + ${state.rack.patch.panels.length > 1 ? `${state.rack.patch.panels.length} Patchpanels` : 'Patchpanel'}` : ''} · ${getRackSize() - getFreeRackSlotCount()} belegt</dd>`
+          : '<dd class="is-empty">Noch keins</dd>'}</div>
+        ${state.rack && state.rack.patch ? `<div><dt>Kunden</dt><dd>${getConnectedCustomers().length} von ${getJackTotal()} angeschlossen</dd></div>` : ''}
+        </dl>
+      </details>`;
     baseView.balance = null;
   }
   updateBaseFunds();
@@ -7413,7 +7628,10 @@ function updateBase() {
   }
   if (!garageMove.running) showSite(); // im Film erst hinter dem verdeckten Bild
   if (garageCam.view === 'panel' && !getPanel()) garageCam.view = 'switch'; // z. B. nach einem Neustart
+  if (garageCam.view === 'server' && !getViewServer()) garageCam.view = 'switch';
+  if (garageCam.view === 'device' && !getViewDevice()) garageCam.view = 'switch';
   updateRack(); // Rack und Einschübe im Garagenbild
+  updateEditToggle(); // Knopf "Bearbeiten" in der Raumansicht (bearbeiten.js)
   fitRackySwitch(); // Racky im Spielbereich auf den verfügbaren Platz skalieren
   // Garage im Spielbereich: erst nach dem Wegtragen des V3 (playGarageMove)
   // Mit laufendem Rack-Switch nur in der Übersicht (Kamera, zoomToUnit/zoomToGarage)
@@ -7443,19 +7661,64 @@ function updateBase() {
     if (panelView) closeShelf();
   }
   if (panelView) fitPatch();
+  // Serveransicht (racks.js): nur Ausbau, kein Klicken
+  const serverOn = back && garageCam.view === 'server';
+  if (document.body.classList.contains('server-view') !== serverOn) {
+    document.body.classList.toggle('server-view', serverOn);
+    if (serverOn && ['orders', 'vlans'].includes(openDockWindow)) setDockWindow(null);
+    if (serverOn) closeShelf();
+  }
+  updateServerDock(serverOn); // Knopf "Ausbau" im Aktionsmenü
+  // Geräteansicht (geraete.js): Lüfter und Co. groß, Aufgabe direkt im Bild
+  const deviceOn = back && garageCam.view === 'device';
+  if (document.body.classList.contains('device-view') !== deviceOn) {
+    document.body.classList.toggle('device-view', deviceOn);
+    if (deviceOn && ['orders', 'vlans'].includes(openDockWindow)) setDockWindow(null);
+    if (deviceOn) closeShelf();
+    if (deviceOn) renderDeviceView();
+  }
+  // NAS (nas.js): Knopf "Platten" statt Telefon und VLANs (CSS body.nas-view)
+  const nasOn = Boolean(deviceOn && getViewDevice() && getViewDevice().type === 'nas');
+  if (document.body.classList.contains('nas-view') !== nasOn) {
+    document.body.classList.toggle('nas-view', nasOn);
+    if (nasOn && openDockWindow === 'phone') setDockWindow(null);
+  }
+  updateDisksDock(nasOn);
+  updateDeviceLooks();
+  if (serverOn) renderServerView();
   if (garageBackEl.hidden === back) garageBackEl.hidden = !back;
   if (back && state.rack && state.rack.main !== null) {
-    const label = panelView ? `Patch${getPatch().panels.length > 1 ? ` ${getPanelIndex() + 1}` : ''}` : `${getRackTotal() > 1 ? `R${getRackOf(state.rack.main) + 1}·` : ''}HE ${getHeOf(state.rack.main)}`;
+    const label = serverOn ? 'Server' : deviceOn ? getDeviceLabel()
+      : panelView ? `Patch${getPatch().panels.length > 1 ? ` ${getPlaceName(getPanelIndex())}` : ''}` : `${getRackTotal() > 1 ? `${getPlaceName(getRackOf(state.rack.main))} · ` : ''}HE ${getHeOf(state.rack.main)}`;
     if (garageBackLabel !== label) {
       garageBackLabel = label;
       const { back: backText } = getSiteInfo();
       garageBackInfoEl.textContent = label;
       garageBackEl.dataset.label = `${backText} · ${label}`;
-      garageBackEl.setAttribute('aria-label', `${backText} zurück (gerade: ${label} · ${panelView ? PANEL_PRODUCT.name : getSwitchModel().name})`);
+      garageBackEl.setAttribute('aria-label', `${backText} zurück (gerade: ${label} · ${serverOn ? SERVER_PRODUCT.name : deviceOn ? getDeviceName() : panelView ? PANEL_PRODUCT.name : getSwitchModel().name})`);
     }
   }
   if (!baseWindowEl.hidden) renderBase();
+  updateV3Limit();
+  syncMomentMood(); // kapitel.js
   updateVlans();
+}
+
+// Vorbote des Umzugs: Der volle V3 blinkt sanft rot, der Knopf "Basis" ruft,
+// beim ersten Mal kommt eine Meldung (state.limitSeen)
+function updateV3Limit() {
+  const on = !isChapter2() && isV3Complete() && !garageMove.running;
+  document.body.classList.toggle('v3-limit', on);
+  dockBaseEl.classList.toggle('is-calling', on && openDockWindow !== 'base');
+  if (!on || state.limitSeen || !uiReady) return;
+  state.limitSeen = true;
+  saveGame();
+  playSound('limitWarn');
+  showAchievementToast({
+    icon: 'bolt', kicker: 'Warnung', dock: 'base',
+    name: 'Dein V3 läuft am Limit',
+    rewardText: 'Jeder Port belegt, mehr geht nicht. Vielleicht ist es Zeit für etwas Größeres …',
+  });
 }
 
 function staggerBase(bodyEl = baseBodyEl) {
@@ -7472,48 +7735,23 @@ function initBase() {
     const button = event.target.closest('[data-base]');
     if (!button) return;
     const action = button.dataset.base;
-    if (action === 'sell') {
-      baseView.confirm = true;
-      renderBase();
-      const yes = baseBodyEl.querySelector('[data-base="yes"]');
-      if (yes) yes.focus();
-    } else if (action === 'no') {
-      baseView.confirm = false;
-      renderBase();
-    } else if (action === 'cellar' || action === 'cellar-no') {
+    if (onRacksAction(action, button)) return; // Umbauen, Einbauen, Server ausbauen (racks.js)
+    if (action === 'fly') {
+      flyToJungle(); // Einsteigen in den Hubschrauber (baron.js)
+      return;
+    }
+    if (action === 'cellar' || action === 'cellar-no' || action === 'jungle' || action === 'jungle-no') {
+      // Kapitelabschluss Keller bzw. Deal mit Bytero (kapitel.js) zeigen oder zurück zur Basis
       baseView.cellarConfirm = action === 'cellar';
+      baseView.jungleConfirm = action === 'jungle';
       renderBase();
-      const yes = baseBodyEl.querySelector('[data-base="cellar-yes"]');
-      if (yes) {
-        yes.focus();
-        yes.closest('.base-cellar').scrollIntoView({ block: 'nearest' });
-      }
-    } else if (action === 'remove' || action === 'remove-no') {
-      baseView.removeAsk = action === 'remove' ? Number(button.dataset.unit) : null;
-      renderBase();
-      const yes = baseBodyEl.querySelector('[data-base="remove-yes"]');
-      if (yes) {
-        yes.focus();
-        yes.closest('li').scrollIntoView({ block: 'nearest' });
-      }
-    } else if (action === 'remove-yes') {
-      baseView.removeAsk = null;
-      removeRackUnit(Number(button.dataset.unit));
-      renderBase();
-    } else if (action === 'cellar-yes') {
-      button.disabled = true;
-      if (!moveToCellar()) {
-        baseView.cellarConfirm = false;
-        renderBase();
-      }
-    } else if (action === 'yes') {
-      button.disabled = true; // Doppelklick-Schutz (sellV3ForGarage prüft zusätzlich)
-      if (!sellV3ForGarage()) {
-        baseView.confirm = false;
-        renderBase();
-      }
+      staggerBase();
+      baseWindowEl.scrollTop = 0;
+      const hold = baseBodyEl.querySelector('[data-moment-hold]');
+      if (hold) hold.focus({ preventScroll: true });
     }
   });
+  initMoment(); // Gedrückthalten, Stimmung (kapitel.js)
   updateBase();
 }
 
@@ -7536,8 +7774,8 @@ function initBase() {
  */
 const rackEl = document.getElementById('rack');
 const rackBayEl = document.getElementById('rack-bay');
-// Alle Racks im Garagenbild, Rack 1 zuerst: [{ el, bay }]
-const rackEls = [{ el: rackEl, bay: rackBayEl }, ...['rack2', 'rack3'].map((id) => ({ el: document.getElementById(id), bay: document.getElementById(`${id}-bay`) }))];
+// Alle Racks im Garagenbild nach Stellplatz (Mitte, links, rechts): [{ el, bay }]
+const rackEls = [{ el: rackEl, bay: rackBayEl }, ...['rack2', 'rack3', 'rack4', 'rack5', 'rack6', 'rack7', 'rack8'].map((id) => ({ el: document.getElementById(id), bay: document.getElementById(`${id}-bay`) }))];
 const getRackEl = (index) => (rackEls[getRackOf(index)] || rackEls[0]).el; // Rack, in dem dieser Einschub steckt
 const garageCaptionEl = document.getElementById('garage-caption');
 const rackPriceNoteEl = document.getElementById('rack-price-note');
@@ -7554,7 +7792,11 @@ const garageCam = { view: 'switch', busy: false };
 const RACKY_DESIGN_W = 720;
 
 function createRackState(size = RACK_PRODUCT.he) {
-  return { units: Array(size).fill(null), main: null, startGiven: false, patch: null, recycled: {} };
+  return {
+    units: Array(size).fill(null), main: null, startGiven: false, patch: null, recycled: {},
+    // Stellplätze mit Rack, Server und Inventar: siehe racks.js
+    places: Array.from({ length: Math.ceil(size / RACK_HE) }, (_, i) => i), servers: [], devices: [], store: createRackStore(),
+  };
 }
 
 // Preisstufe des nächsten Switches dieser Bauart: die niedrigste, die gerade keiner belegt
@@ -7580,10 +7822,9 @@ function createRackUnit(modelId) {
 // Gespeichertes Rack prüfen (unbekannte Modelle / kaputte Werte fallen weg)
 function loadRackState(saved) {
   if (!saved || typeof saved !== 'object' || !Array.isArray(saved.units)) return null;
-  const rack = createRackState((RACK_PRODUCTS.find((item) => item.he >= saved.units.length) || RACK_C_PRODUCT).he);
+  const rack = createRackState([RACK_PRODUCT.he, RACK_HE].find((he) => he >= saved.units.length) || Math.min(HALL_ORDER.length, Math.ceil(saved.units.length / RACK_HE)) * RACK_HE);
   rack.startGiven = saved.startGiven === true;
   rack.patch = loadPatchState(saved.patch || saved.panel); // panel: alter Spielstand
-  if (rack.patch) rack.patch.panels.length = Math.min(rack.patch.panels.length, Math.ceil(rack.units.length / RACK_HE)); // eins je Rack
   RACKY_MODELS.forEach((id) => {
     const list = saved.recycled && saved.recycled[id];
     if (Array.isArray(list)) rack.recycled[id] = list.filter(isValidAmount);
@@ -7600,8 +7841,10 @@ function loadRackState(saved) {
     if (isValidAmount(unit.rubyCredited)) clean.rubyCredited = unit.rubyCredited;
     if (isValidAmount(unit.earnedBase)) clean.earnedBase = unit.earnedBase;
     if (isValidAmount(unit.rate)) clean.rate = unit.rate;
+    if (isValidAmount(unit.oc)) clean.oc = unit.oc;
     if (clean.vlans && Array.isArray(unit.vlans)) clean.vlans = clean.vlans.map((_, p) => (VLANS[unit.vlans[p] - 1] ? unit.vlans[p] : 0));
     if (isValidAmount(unit.boughtAt)) clean.boughtAt = unit.boughtAt;
+    if (unit.bytero === true) clean.bytero = true; // von Bytero bezahlt (baron.js)
     clean.tier = Number.isInteger(unit.tier) && SWITCH_MODELS[unit.model].priceFactors[unit.tier] ? unit.tier : -1;
     rack.units[i] = clean;
   }
@@ -7613,6 +7856,7 @@ function loadRackState(saved) {
   }
   if (Number.isInteger(saved.main) && rack.units[saved.main]) rack.main = saved.main;
   else rack.main = rack.units.findIndex(Boolean) >= 0 ? rack.units.findIndex(Boolean) : null;
+  loadRackParts(rack, saved);
   return rack;
 }
 
@@ -7621,25 +7865,25 @@ function getRackSwitchCount(modelId = null) {
   return state.rack.units.filter((unit) => unit && (!modelId || unit.model === modelId)).length;
 }
 
-const getRackSize = () => (state.rack ? state.rack.units.length : 0); // HE aller Racks zusammen
-
-/* Mehrere Racks: state.rack.units ist EINE Liste, Rack 1 hat die Plätze 0 bis 5,
- * Rack 2 die Plätze 6 bis 11, Rack 3 die Plätze 12 bis 17. Ein Index meint daher immer genau einen Einschub. */
-const getRackTotal = () => Math.ceil(getRackSize() / RACK_HE);
-const getRackOf = (index) => Math.floor(index / RACK_HE);      // 0 = Rack 1
-const getHeOf = (index) => (index % RACK_HE) + 1;              // Nummer am Rack
-const hasSwitchInRack = (rack) => Boolean(state.rack) && state.rack.units.some((unit, i) => unit && getRackOf(i) === rack);
-const getHeText = (index) => `${getRackTotal() > 1 ? `Rack ${getRackOf(index) + 1} · ` : ''}HE ${getHeOf(index)}`;
+/* Mehrere Racks: state.rack.units ist EINE Liste nach Stellplatz: Mitte hat die
+ * Plätze 0 bis 5, links 6 bis 11, rechts 12 bis 17. Ein Index meint daher immer
+ * genau eine HE. Welche Stellplätze ein Rack haben, steht in rack.places (racks.js). */
+const getRackTotal = () => (state.rack ? state.rack.places.length : 0);
+const getRackSize = () => (getRackTotal() > 1 ? getRackTotal() * RACK_HE : state.rack ? state.rack.units.length : 0); // HE aller Racks zusammen
+const getRackOf = (index) => Math.floor(index / RACK_HE);      // Stellplatz (0 = Mitte)
+// Nummer am Rack (Hochrack in der Halle: untere Hälfte zählt 7 bis 12)
+const getHeOf = (index) => (index % RACK_HE) + 1 + (isHallLowerHalf(getRackOf(index)) ? RACK_HE : 0);
+const getHeText = (index) => `${getRackTotal() > 1 ? `${getRackName(getRackOf(index))} · ` : ''}HE ${getHeOf(index)}`;
 
 // Hängt schon alles an der Steckdose, was geht (und weiß man es seit dem Stromausfall)?
-const isPowerKnownFull = () => Boolean(state.garage && state.garage.blackoutAt) && getRackSwitchCount() >= getPowerSlots();
+const isPowerKnownFull = () => Boolean(state.garage && state.garage.blackoutAt) && !isInCellar() && getRackSwitchCount() >= getPowerSlots();
 
 function getFreeRackSlot() {
-  return state.rack ? state.rack.units.findIndex((unit) => !unit) : -1;
+  return state.rack ? state.rack.units.findIndex((_, i) => isSlotFree(i)) : -1;
 }
 
 function getFreeRackSlotCount() {
-  return state.rack ? state.rack.units.filter((unit) => !unit).length : 0;
+  return state.rack ? state.rack.units.filter((_, i) => isSlotFree(i)).length : 0;
 }
 
 // Preisfaktor der Upgrades eines Einschubs (Standard: Haupt-Switch)
@@ -7654,7 +7898,7 @@ function countRackUnits(ports) {
 }
 
 function getRackBonus() {
-  return RACK_BONUS.reduce((best, step) => (countRackUnits(step.ports) >= step.switches ? step.bonus : best), 0);
+  return RACK_BONUS.reduce((best, step) => (isBonusStepDone(step) ? step.bonus : best), 0);
 }
 
 const formatBonus = (value) => `+${Math.round(value * 100)} %`;
@@ -7666,21 +7910,22 @@ function getParkedRate() {
 
 function getParkedRawRate() {
   if (!state.rack || state.chapter !== 2) return 0;
-  return state.rack.units.reduce((sum, unit, i) => (unit && i !== state.rack.main ? sum + unit.rate : sum), 0);
+  return state.rack.units.reduce((sum, unit, i) => (unit && i !== state.rack.main ? sum + unit.rate * getUnitUpsFactor(i) : sum), 0);
 }
 
 /* ----- Hitze im Keller -----
- * Die Wärme folgt der Leistung der Racky V2 (heats; ein V1 heizt nicht): Last =
- * ihre Produktion geteilt durch die des stärksten, also "so viele Switches laufen
- * auf vollen Touren". Ein schwacher Switch heizt daher kaum. Bis HEAT_FREE ist
- * alles gut, darüber bremst jeder weitere die ganze Produktion um HEAT_STEP,
- * höchstens HEAT_MAX. So bringt mehr Leistung trotzdem immer mehr Bits:
- * Last × (1 − Verlust) steigt, solange HEAT_STEP × (2 × Last − HEAT_FREE) < 1 ist.
- * Übliche Last im Spiel: Rack 2 rund 3,4, Rack 3 rund 5,3, alles voll rund 8,4.
- * Rubys und Klicks bleiben unberührt, kaputt geht nichts. Der Ventilator
- * (Renovierung) halbiert die Bremse, die Klimaanlage hebt sie ganz auf und bringt
- * dazu AC_BONUS. */
-const HEAT_FREE = 3.5;
+ * Jeder Switch heizt gleich, egal ob Racky V1 oder V2 (der V1 ist dadurch
+ * ineffizienter: gleiche Wärme, weniger Bits). Wie stark, hängt an der Belegung:
+ * leer = kalt, alle Ports belegt = 1. Jeder Server mit voller Leitung heizt wie
+ * SERVER_HEAT Switches (getServerHeat). Die Last hängt also nur daran, was im
+ * Keller steht, das macht Ventilator und Klimaanlage planbar:
+ *   4 Switches (Einzug) = 4 → noch keine Bremse
+ *   5 Switches → 6 %, 6 Switches → 12 %, + 1 Server → 19 %, + 2 → 26 %, ab 3 → 30 %
+ * Über HEAT_FREE kostet jede weitere Einheit HEAT_STEP der ganzen Produktion,
+ * höchstens HEAT_MAX. Rubys und Klicks bleiben unberührt, kaputt geht nichts.
+ * Der Ventilator (Renovierung) halbiert die Bremse, die Klimaanlage hebt sie
+ * ganz auf und bringt dazu AC_BONUS. */
+const HEAT_FREE = 4; // so viele Switches bringt man aus der Garage mit: der Einzug bremst nicht
 const HEAT_STEP = 0.06;
 const HEAT_MAX = 0.3;
 const HEAT_FAN = 0.5;
@@ -7689,22 +7934,16 @@ const HEAT_BASE_C = 22;  // leerer Keller
 const HEAT_WARM_C = 30;  // ab hier bremst es
 const HEAT_C_PER_LOSS = 50; // 30 % Verlust = 45 °C
 
-function getHeatLoad(mainRate = getRawMainRate()) {
+function getHeatLoad(mainPorts = getPortCount()) {
   if (!isInCellar() || !state.rack || state.rack.main === null) return 0;
-  let top = 0;
-  let sum = 0;
-  state.rack.units.forEach((unit, i) => {
-    if (!unit || !SWITCH_MODELS[unit.model].heats) return;
-    const rate = i === state.rack.main ? mainRate : unit.rate;
-    top = Math.max(top, rate);
-    sum += rate;
-  });
-  return top > 0 ? sum / top : 0;
+  const ports = (i) => (i === state.rack.main ? mainPorts : getRackUnitPorts(i));
+  const switches = state.rack.units.reduce((sum, unit, i) => (unit ? sum + ports(i) / SWITCH_MODELS[unit.model].ports : sum), 0);
+  return switches + getServerHeat(mainPorts);
 }
 const hasRenovation = (id) => Boolean(state.garage && state.garage.items && state.garage.items[id]);
 const getHeatLossFor = (load, fan) => Math.min(HEAT_MAX, Math.max(0, load - HEAT_FREE) * HEAT_STEP) * (fan ? HEAT_FAN : 1);
 const hasAc = () => isInCellar() && hasRenovation('ac');
-const getHeatLoss = (mainRate) => (hasAc() ? 0 : getHeatLossFor(getHeatLoad(mainRate), hasRenovation('fan')));
+const getHeatLoss = (mainPorts) => (hasAc() ? 0 : getHeatLossFor(getHeatLoad(mainPorts), hasRenovation('fan')) * (1 - getDiskCooling())); // Kühl-Platte: nas.js
 function getCellarTemp() {
   const load = getHeatLoad();
   if (hasAc()) return 18 + Math.min(3, load / 3);
@@ -7735,7 +7974,7 @@ function updateCellarHeat() {
   saveGame();
   showAchievementToast({
     icon: 'bolt', kicker: 'Es wird warm', dock: 'renovation',
-    name: `${temp} °C im Keller`, rewardText: 'Hitze bremst die Produktion',
+    name: `${temp} °C ${getSite() === 'jungle' ? 'in der Halle' : 'im Keller'}`, rewardText: 'Hitze bremst die Produktion',
   });
 }
 
@@ -7755,7 +7994,33 @@ function saveMainIntoUnit() {
   unit.unlocked = { ...state.unlocked };
   unit.rubyCredited = state.rubyCredited;
   unit.earnedBase = state.switchEarnedBase;
-  unit.rate = getRawMainRate();
+  unit.rate = getRawMainRate(getPortCount(), false); // ohne USV (wirkt je nach Rack, getUnitUpsFactor)
+  unit.oc = getAutoBonus();
+}
+
+// Übertaktungs-Bonus eines Einschubs (für die USV). Ältere Spielstände kennen
+// ihn nicht: einmal kurz mit seinen Upgrades rechnen und merken.
+function getUnitAutoBonus(index) {
+  const unit = state.rack.units[index];
+  if (!unit) return 0;
+  if (index === state.rack.main) return getAutoBonus();
+  if (Number.isFinite(unit.oc)) return unit.oc;
+  const keepModel = state.switchModel;
+  const keepOwned = { ...state.owned };
+  state.switchModel = unit.model;
+  UPGRADES.forEach((upgrade) => { state.owned[upgrade.id] = unit.owned[upgrade.id] || 0; });
+  unit.oc = getAutoBonus();
+  state.switchModel = keepModel;
+  UPGRADES.forEach((upgrade) => { state.owned[upgrade.id] = keepOwned[upgrade.id]; });
+  return unit.oc;
+}
+
+// Faktor auf die gespeicherte Leistung eines Einschubs: (1 + Bonus mal USV) / (1 + Bonus)
+function getUnitUpsFactor(index) {
+  const ups = getUpsOcFactor(index);
+  if (ups === 1) return 1;
+  const oc = getUnitAutoBonus(index);
+  return (1 + oc * ups) / (1 + oc);
 }
 
 // Einschub als Haupt-Switch laden
@@ -7822,7 +8087,8 @@ function getZoomTarget(index) {
  *     währenddessen zurück */
 function zoomToUnit(index) {
   const rack = state.rack;
-  if (!rack || !rack.units[index] || garageCam.busy || rackFx.busy || garageMove.running) return false;
+  if (!rack || !rack.units[index] || placing || garageCam.busy || rackFx.busy || garageMove.running) return false;
+  revealHallPlace(getRackOf(index));
   garageCam.busy = true; // ab hier keine weiteren Klicks
   if (index !== rack.main && !setMainUnit(index)) {
     garageCam.busy = false;
@@ -7844,12 +8110,19 @@ function zoomToUnit(index) {
   return true;
 }
 
+// Nach der Landung (oder sofort ohne Kamerafahrt) fährt das Fenster der Ansicht
+// von selbst aus: Server "Ausbau", Patchpanel "Anfragen", NAS "Platten"
+function openViewWindow(view) {
+  if (view === 'server') setDockWindow('server');
+  if (view === 'panel') setDockWindow('customers'); // Anfragen stehen dort immer bereit
+  if (view === 'device' && getViewDevice() && getViewDevice().type === 'nas') setDockWindow('disks');
+}
+
 // Switch-Ansicht ohne Animation (Layout ohne Übergänge umstellen)
 function showSwitchView(view = 'switch') {
   garageCam.view = view;
   document.body.classList.add('cam-instant');
   updateBase();
-  if (view === 'panel') setDockWindow('customers'); // Anfragen stehen dort immer bereit
   void document.body.offsetWidth;
   document.body.classList.remove('cam-instant');
 }
@@ -7858,6 +8131,16 @@ function showSwitchView(view = 'switch') {
  * (index = 'panel'). wrap fliegt auf der Bühne, face wird gemessen, copy ist
  * das Gegenstück im Rack, hold wird während der Fahrt ausgeblendet. */
 function getZoomSubject(index) {
+  if (index === 'device') { // Geräteansicht (geraete.js): das Gerät in deviceView.at
+    const slot = rackView.slots[deviceView.at];
+    const wrap = getDeviceWrapper();
+    return { view: 'device', wrap, face: wrap.querySelector('.device-big'), copy: slot ? slot.el.querySelector('.rack-device') : null, hold: slot && slot.el };
+  }
+  if (index === 'server') { // Serveransicht (racks.js): der Server in serverView.at
+    const slot = rackView.slots[serverView.at];
+    const wrap = getServerWrapper();
+    return { view: 'server', wrap, face: wrap.querySelector('.server-big'), copy: slot ? slot.el.querySelector('.rack-server') : null, hold: slot && slot.el };
+  }
   if (index === 'panel') {
     const { el } = rackPanels[getPanel() ? getPanelIndex() : 0];
     return { view: 'panel', wrap: patchWrapperEl, face: patchEl, copy: getPanel() ? el : null, hold: el };
@@ -7881,19 +8164,11 @@ function measureSwitchTarget(subject) {
   body.classList.add('cam-instant');
   garageCam.view = subject.view;
   updateBase();
-  const collapsed = body.classList.contains('shop-collapsed');
-  if (subject.view === 'panel') { // "Anfragen" fährt dort aus (showSwitchView): Spalte gleich mitmessen
-    body.classList.add('column-open');
-    body.classList.remove('shop-collapsed');
-    fitPatch();
-  } else {
-    fitRackySwitch(); // schmale Fenster: seine Größe stammt sonst noch aus der engeren Garagenspalte
-  }
+  // Server, Patchpanel, NAS: landen mittig wie ohne Fenster, ihr Fenster fährt
+  // erst nach der Landung aus (openViewWindow). Gemessen wird also ohne Spalte.
+  if (subject.view === 'panel') fitPatch();
+  else fitRackySwitch(); // schmale Fenster: seine Größe stammt sonst noch aus der engeren Garagenspalte
   const target = subject.face.getBoundingClientRect();
-  if (subject.view === 'panel') {
-    body.classList.remove('column-open');
-    body.classList.toggle('shop-collapsed', collapsed);
-  }
   garageCam.view = 'rack';
   updateBase();
   measureRackMini(); // ein offenes Fenster kann sich geschlossen haben: Garage jetzt breiter
@@ -7909,7 +8184,8 @@ function playGarageZoomIn(index) {
   const subject = getZoomSubject(index);
   const { wrap, face, copy, hold } = subject;
   if (!copy || !hold) {
-    showSwitchView();
+    showSwitchView(subject.view);
+    openViewWindow(subject.view);
     setCamLock(false);
     garageCam.busy = false;
     return;
@@ -7932,7 +8208,7 @@ function playGarageZoomIn(index) {
   wrap.before(holder);
   const stage = document.createElement('div');
   stage.id = 'cam-stage';
-  stage.style.width = subject.view === 'panel' ? `${E.width}px` : `${RACKY_DESIGN_W * (rackyFit.s || 1)}px`; // Breite in der Spielansicht
+  stage.style.width = subject.view === 'switch' ? `${RACKY_DESIGN_W * (rackyFit.s || 1)}px` : `${E.width}px`; // Breite in der Spielansicht (Panel und Server: so breit wie ihre Front)
   stage.style.left = '0px';
   stage.style.top = '0px';
   stage.appendChild(wrap);
@@ -8021,7 +8297,12 @@ function playGarageZoomIn(index) {
     stage.remove();
     iris.remove(); // schon ausgeblendet
     fitRackySwitch();
-    if (subject.view === 'panel') startCables();
+    if (subject.view === 'panel') {
+      startCables();
+      // nach der Landung sanft dazu (vorher flog das Panel allein)
+      if (!reduceMotion.matches) cableLayerEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    }
+    openViewWindow(subject.view); // nach der Kamerafahrt fährt das Fenster der Ansicht von selbst aus
     setCamLock(false); // sofort klickbar, während die Bedienelemente hereingleiten
     setTimeout(() => {
       body.classList.remove('cam-anim');
@@ -8202,7 +8483,7 @@ function measureGarageTarget(index) {
   garageCam.view = 'rack';
   updateBase();
   // im Patchpanel das Rack gewechselt: Die Nahansicht zeigt jetzt dieses
-  if (rackFocus.index !== null) focusRack(index === 'panel' ? getPanelIndex() : getRackOf(index), false);
+  if (rackFocus.index !== null) focusRack(index === 'panel' ? getPanelIndex() : getRackOf(index === 'server' ? serverView.at : index === 'device' ? deviceView.at : index), false);
   // das Fenster "Basis" fährt in der Garage aus: seine Spalte gleich mitmessen
   const collapsed = body.classList.contains('shop-collapsed');
   body.classList.add('column-open');
@@ -8222,9 +8503,11 @@ function measureGarageTarget(index) {
 
 function zoomToGarage() {
   if (!isChapter2() || isGarageOverview() || garageCam.busy || garageMove.running) return false;
-  const index = garageCam.view === 'panel' ? 'panel' : state.rack.main;
+  const index = ['panel', 'server', 'device'].includes(garageCam.view) ? garageCam.view : state.rack.main;
   const { wrap, face } = getZoomSubject(index);
-  stopCables(); // Kabel verschwinden, lose liegen wieder im Inventar
+  // Kabel bleiben dran und fliegen mit dem Panel (sie sitzen in seinem Element);
+  // die Schleife hält an, weg sind sie erst nach der Landung
+  if (index === 'panel') freezeCables(); else stopCables();
   garageCam.busy = true;
   closeOverlaysForGarage();
   const motion = uiReady && !reduceMotion.matches && typeof wrap.animate === 'function';
@@ -8232,6 +8515,7 @@ function zoomToGarage() {
   const T = motion ? measureGarageTarget(index) : null;
   const S = face.getBoundingClientRect();
   if (!T || !S.width) {
+    stopCables();
     garageCam.view = 'rack';
     updateBase();
     setDockWindow('base');
@@ -8284,6 +8568,10 @@ function zoomToGarage() {
   ], { duration: dur, fill: 'both' });
   // Details ausblenden, bevor die vereinfachte Kopie im Rack übernimmt
   setTimeout(() => setSwitchDetail(false, wrap), dur * 0.25);
+  // Bürstenleiste und Kabel fliegen mit und blenden erst kurz vor der Landung aus
+  // (die Kopie im Rack hat ihre eigenen Kabel, aber keine Leiste)
+  const guideEl = patchWrapperEl.querySelector('.patch-guide');
+  if (index === 'panel') [cableLayerEl, guideEl].forEach((el) => el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0, offset: 0.9 }, { opacity: 0 }], { duration: dur, fill: 'forwards' }));
 
   let shown = false;
   const show = () => {
@@ -8295,6 +8583,8 @@ function zoomToGarage() {
   fly.onfinish = fly.oncancel = () => {
     fly.onfinish = fly.oncancel = null;
     show(); // falls der Zeitgeber sich verspätet hat (z. B. Tab im Hintergrund)
+    stopCables(); // erst jetzt: Sie sind mit dem Panel geflogen
+    [cableLayerEl, patchWrapperEl.querySelector('.patch-guide')].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
     finishGarageZoomOut({ index, stage, iris, holder });
   };
   return true;
@@ -8388,30 +8678,36 @@ function finishGarageZoomOut({ index, stage, iris, holder }) {
   }, Math.max(CAM_TIMING.uiIn, mountMs));
 }
 // Kauf im Shop: Rack aufstellen oder Rack-Switch einbauen
-// (swapIndex: HE des alten Switches, der bei vollem Rack weicht)
-function buyRackProduct(id, swapIndex = offerSwap.index) {
+// byBytero: Bytero zahlt (baron.js buyWithBytero prüft vorher canByteroPay), nichts wird abgebucht
+function buyRackProduct(id, byBytero = false) {
   const item = getShopItem(id);
-  if (!item || getRackProductStatus(item) !== 'affordable') return false;
+  if (!item || (!byBytero && getRackProductStatus(item) !== 'affordable')) return false;
   if (item.rack && getRackSwitchCount() >= getPowerSlots()) { // einer zu viel: nichts wird abgebucht
     playBlackout(id);
     return true;
   }
   const price = getItemPrice(item);
-  const swap = Boolean(item.rack) && canSwapFor(item);
-  if (swap && (!state.rack.units[swapIndex] || state.rack.units[swapIndex].model !== item.replaces)) return false;
   syncRubies();
-  if (swap) {
-    swapRackUnit(id, swapIndex, price);
-    updateUI();
-    return true;
-  }
-  state.rubies -= price;
-  if (item.rackItem) {
+  playSound('purchase');
+  if (!byBytero) state.rubies -= price;
+  if (item.rackItem && !isInCellar()) {
     installRack(item.he);
-  } else if (item.panelItem) {
-    if (item.panelRack) installExtraPanel(item);
-    else if (getPanel()) upgradePanel(item.id);
+  } else if (item.panelItem && !getOwnedCount(item)) { // das erste dieser Bauart
+    if (getPanel()) upgradePanel(item.id);
     else installPanel(item.id);
+  } else if (item.batteryItem) { // ins Fach unter der USV (usv.js)
+    addBatteries(1);
+    saveGame();
+    if (isDeviceView()) renderDeviceView();
+  } else if (item.diskItem) { // ins Fach unter dem NAS (nas.js)
+    const stock = getDiskStock();
+    stock[item.diskKind] = (stock[item.diskKind] || 0) + 1;
+    saveGame();
+    if (isDeviceView()) renderDeviceView();
+  } else if (isInCellar() && !item.cableItem) { // Platz selbst aussuchen (racks.js)
+    state.rack.store[item.id]++;
+    saveGame();
+    placeFromStore(item.id);
   } else if (item.cableItem) {
     const { stock } = state.rack.patch;
     stock[item.id] = (stock[item.id] || 0) + 1;
@@ -8470,6 +8766,7 @@ function refreshRackFocus() {
 // Rack heranzoomen (null = Gesamtansicht)
 function focusRack(index, animate = true) {
   if (index === rackFocus.index) return false;
+  if (index !== null) revealHallPlace(index); // Rack in der anderen Reihe der Halle: erst dorthin (halle.js)
   const transform = index === null ? '' : getRackFocusTransform(index);
   if (index !== null && !transform) return false;
   const from = rackFocus.transform || 'translate(0%, 0%) scale(1)';
@@ -8492,7 +8789,7 @@ function focusRack(index, animate = true) {
 
 // Klick im Bild: Zoom-Knopf, Rack-Wechsel, zurück
 function requestRackFocus(index) {
-  if (garageCam.busy || rackFx.busy || garageMove.running || !isGarageOverview()) return;
+  if (placing || garageCam.busy || rackFx.busy || garageMove.running || !isGarageOverview()) return;
   const last = rackFocus.index;
   if (!focusRack(index)) return;
   // Tastatur: Der gedrückte Knopf ist jetzt weg, der nächste übernimmt
@@ -8502,22 +8799,22 @@ function requestRackFocus(index) {
 
 // Leiste oben im Bild: zurück zur Gesamtansicht und, bei mehreren, Wechsel zwischen den Racks
 function renderRackFocus() {
-  if (rackFocus.index !== null && rackFocus.index >= getRackTotal()) { // z. B. nach einem Neustart
+  if (rackFocus.index !== null && !hasPlace(rackFocus.index)) { // z. B. nach einem Neustart
     rackFocus.index = null;
     rackFocus.transform = '';
     resetGaragePan();
   }
   const { index } = rackFocus;
-  const key = `${index}:${getRackTotal()}`;
+  const key = `${index}:${getPlaces().join()}`;
   if (rackFocus.key === key) return;
   rackFocus.key = key;
   garageEl.classList.toggle('is-rack-zoom', index !== null);
   rackFocusEl.hidden = index === null;
-  rackFocusEl.querySelector('.rack-focus-tabs').innerHTML = getRackTotal() < 2 ? '' : Array.from({ length: getRackTotal() },
-    (_, i) => `<button type="button" data-rack="${i}" aria-pressed="${i === index}">Rack ${i + 1}</button>`).join('');
+  rackFocusEl.querySelector('.rack-focus-tabs').innerHTML = getRackTotal() < 2 ? '' : getPlaces()
+    .map((i) => `<button type="button" data-rack="${i}" aria-pressed="${i === index}">${getPlaceName(i)}</button>`).join('');
   rackEls.forEach(({ el }, i) => {
     el.classList.toggle('is-focus', i === index);
-    el.querySelector('.rack-zoom').setAttribute('aria-label', `Rack ${i + 1} heranzoomen`);
+    el.querySelector('.rack-zoom').setAttribute('aria-label', `${getRackTotal() > 1 ? getRackName(i) : 'Rack'} heranzoomen`);
   });
 }
 
@@ -8544,7 +8841,7 @@ function initRackFocus() {
   });
 }
 
-// Neues Rack. Das größere übernimmt alles, die Einschübe behalten ihre HE.
+// Rack in der Garage. Das größere übernimmt alles, die Einschübe behalten ihre HE.
 function installRack(he) {
   const old = state.rack;
   if (!old) {
@@ -8554,29 +8851,32 @@ function installRack(he) {
     playRackArrive();
     return;
   }
+  // Erst die Übersicht mit dem alten Rack, davon ein Bild, dann der Tausch (playRackSwap)
+  showRackOverview();
+  updateRack();
+  const shot = captureRackSwap();
   old.units = old.units.concat(Array(he - old.units.length).fill(null));
   saveGame();
-  showRackOverview();
-  if (he > RACK_HE) playRackArrive(rackEls[getRackTotal() - 1].el); // steht neben dem ersten
-  else playRackGrow();
+  updateRack();
+  playRackSwap(shot);
 }
 
 // Beim Ausbau gibt es immer den Preis zurück, den der letzte dieser Bauart gekostet hat.
 // So kommt beim Ein- und Ausbauen nie mehr heraus, als hineingesteckt wurde.
 function getUnitRefund(modelId) {
   const { prices } = SWITCH_MODELS[modelId];
-  return prices[Math.min(Math.max(getRackSwitchCount(modelId), 1), prices.length) - 1];
+  return prices[Math.min(Math.max(getOwnedCount(SWITCH_MODELS[modelId]), 1), prices.length) - 1];
 }
 
 /* Einschub herausnehmen (nur Spielwerte). Seine schon ausgezahlten Upgrade-Rubys
  * merkt sich rack.recycled: Der nächste Switch derselben Bauart bringt sie nicht
  * noch einmal (createUnitWithRubies), sonst wäre Umbauen eine Ruby-Maschine.
  * War es der Haupt-Switch, muss der Aufrufer gleich einen anderen laden. */
-function takeOutUnit(index) {
+function takeOutUnit(index, share = 1) {
   const { rack } = state;
   saveMainIntoUnit();
   const unit = rack.units[index];
-  const refund = getUnitRefund(unit.model);
+  const refund = Math.floor(getUnitRefund(unit.model) * share); // share: Anteil nach Zustand (bearbeiten.js)
   (rack.recycled[unit.model] = rack.recycled[unit.model] || []).push(unit.rubyCredited);
   rack.units[index] = null;
   state.rubies += refund;
@@ -8596,30 +8896,16 @@ function createUnitWithRubies(modelId) {
   return unit;
 }
 
-// Racky V2 an die Stelle eines V1 setzen
-function swapRackUnit(modelId, index, price) {
+// Einschub verkaufen (Bearbeitungsmodus, bearbeiten.js): Anteil des Kaufpreises nach Zustand, die HE wird frei
+function removeRackUnit(index, share = 1) {
   const { rack } = state;
-  const wasMain = rack.main === index;
-  const ghost = cloneUnit(index);
-  takeOutUnit(index);
-  state.rubies -= price;
-  rack.units[index] = createUnitWithRubies(modelId);
-  if (wasMain) loadUnitIntoMain(index);
-  saveGame();
-  rackView.key = null;
-  showRackOverview(index);
-  playUnitEject(index, ghost, () => playUnitInsert(index));
-}
-
-// Einschub ausbauen (Fenster "Basis"): Kaufpreis zurück, die HE wird frei
-function removeRackUnit(index) {
-  const { rack } = state;
-  if (!rack || !rack.units[index] || getRackSwitchCount() < 2 || !isInCellar()) return false;
+  if (!rack || !rack.units[index] || getRackSwitchCount() < 2) return false;
   if (rackFx.busy || garageCam.busy || garageMove.running) return false;
   syncRubies();
+  stopPlacing();
   const ghost = cloneUnit(index);
   const wasMain = rack.main === index;
-  const refund = takeOutUnit(index);
+  const refund = takeOutUnit(index, share);
   if (wasMain) loadUnitIntoMain(rack.units.findIndex(Boolean));
   saveGame();
   rackView.key = null;
@@ -8627,7 +8913,7 @@ function removeRackUnit(index) {
   updateUI();
   playUnitEject(index, ghost);
   if (!garageEl.hidden) floatGarageGain(getRackEl(index), `+${formatRubies(refund)}`, 'is-ruby');
-  return true;
+  return refund;
 }
 
 // Bild des Einschubs für die Ausbau-Animation, bevor der Spielstand sich ändert
@@ -8649,6 +8935,7 @@ function playUnitEject(index, ghost, then = () => {}) {
   ghost.style.left = `${slot.body.offsetLeft}px`;
   ghost.style.top = `${slot.body.offsetTop}px`;
   ghost.style.width = getComputedStyle(slot.body).width;
+  playSound('slideOut');
   slot.body.classList.add('is-waiting'); // das Neue erst zeigen, wenn die HE frei ist
   slot.el.appendChild(ghost);
   const outMs = playScrewsOut(ghost);
@@ -8666,8 +8953,7 @@ function playUnitEject(index, ghost, then = () => {}) {
   };
 }
 
-function installRackSwitch(modelId) {
-  const index = getFreeRackSlot();
+function installRackSwitch(modelId, index = getFreeRackSlot()) {
   if (index < 0) return;
   const unit = createUnitWithRubies(modelId);
   state.rack.units[index] = unit;
@@ -8694,11 +8980,12 @@ function installRackSwitch(modelId) {
 
 // Rack aufbauen (einmal je Größe) und je Einschub füllen (nur bei Änderung)
 function buildRackSlots() {
-  if (rackView.slots.length === getRackSize()) return;
+  const total = state.rack.units.length;
+  if (rackView.slots.length === total) return;
   rackEls.forEach(({ bay }) => { bay.textContent = ''; });
   rackView.slots = [];
   rackView.key = null;
-  for (let i = 0; i < getRackSize(); i++) {
+  for (let i = 0; i < total; i++) {
     const el = document.createElement('div');
     el.className = 'rack-slot';
     el.dataset.he = String(getHeOf(i));
@@ -8723,14 +9010,27 @@ function renderRack() {
   if (rackEl.hidden === show) rackEl.hidden = !show;
   garageEl.classList.toggle('has-rack', show);
   rackEls.forEach(({ el }, i) => {
-    const on = show && getRackTotal() > i;
+    const on = show && hasPlace(i);
     if (i && el.hidden === on) el.hidden = !on;
     if (i) garageEl.classList.toggle(`has-rack${i + 1}`, on);
   });
   renderRackFocus();
+  garageEl.classList.toggle('has-more-racks', show && getRackTotal() > 1);
   if (!show) return;
   buildRackSlots();
-  const key = JSON.stringify([rack.main, getPortCount(), rack.units.map((unit) => unit && `${unit.model}:${getUnitPortCount(unit)}:${unit.vlans ? unit.vlans.join('') : ''}`)]);
+  // ab 6 HE: edles Grau mit Typenschild (CSS .rack.is-noble), das kleine bleibt schlicht
+  const heCounts = rackEls.map(() => 0);
+  rack.units.forEach((_, i) => { heCounts[getRackOf(i)] += 1; });
+  rackEls.forEach(({ el }, i) => {
+    const noble = heCounts[i] >= RACK6_PRODUCT.he;
+    if (el.classList.contains('is-noble') !== noble) el.classList.toggle('is-noble', noble);
+    // Hochrack in der Halle (beide Hälften stehen): Silber statt Grau
+    const silver = getSite() === 'jungle' && HALL_COLUMNS.some((col) => col.includes(i) && col.every((place) => hasPlace(place)));
+    if (el.classList.contains('is-silver') !== silver) el.classList.toggle('is-silver', silver);
+    const cap = el.querySelector('.rack-cap');
+    if (noble && cap.dataset.label !== `${heCounts[i]} HE`) cap.dataset.label = `${heCounts[i]} HE`;
+  });
+  const key = JSON.stringify([rack.servers, (rack.devices || []).map((device) => `${device.type}:${device.at}`), rack.main, getPortCount(), rack.units.map((unit) => unit && `${unit.model}:${getUnitPortCount(unit)}:${unit.vlans ? unit.vlans.join('') : ''}`)]);
   if (rackView.key !== key) {
     rackView.key = key;
     rackView.rates = [];
@@ -8754,6 +9054,8 @@ function renderRack() {
         : '<span class="rack-blank"></span>';
       if (unit) slot.body.firstElementChild.prepend(buildRackMini(unit, i === rack.main));
     });
+    renderRackServers();
+    renderRackDevices();
   }
   measureRackMini();
   renderPanel(); // weiße HE mit Kundenkabeln
@@ -8797,7 +9099,7 @@ function buildRackMini(unit, isMain) {
     slot.dataset.vlan = unit.vlans ? unit.vlans[p] || 0 : 0;
   });
   const sfp = mini.querySelector('.sfp-row');
-  if (sfp) sfp.hidden = true;
+  if (sfp) sfp.remove(); // im Rack nie zu sehen
   const values = mini.querySelectorAll('.display-value');
   if (values.length === 3) {
     values[0].textContent = `${ports} / ${model.ports}`;
@@ -8837,10 +9139,76 @@ function fitRackySwitch() {
 }
 
 // HE-Höhe = Höhe des flachen Racky bei RACKY_DESIGN_W; Skalierung der Kopien
+/* Leistung: Im Rack ist ein Port nur ein paar Pixel breit, gebaut ist er aber
+ * aus fünf Elementen (LEDs, Buchse, Pins, Nummer). Sobald die Kopie im Bild
+ * steht, wird ihre Portreihe einmal vermessen und durch eine Zeichenfläche
+ * ersetzt: Buchsen an genau denselben Stellen, Rand in VLAN-Farbe, freie
+ * Plätze mit Blende. Die Reihe behält ihre Höhe, der Einschub bleibt gleich. */
+const RACK_MINI_PX = 0.4; // Auflösung der Zeichenfläche je Design-Pixel (im Rack ~0,19)
+const VLAN_RIM = { 1: '#38bdf8', 2: '#4ade80', 3: '#fb923c' };
+function liteRackMini(mini) {
+  const row = mini.querySelector('.port-row');
+  if (!row || !row.offsetWidth) return false; // noch nicht im Bild: später
+  const rowBox = row.getBoundingClientRect();
+  const scale = rowBox.width / row.offsetWidth; // Verkleinerung des Racks
+  const ports = [...row.querySelectorAll('.port-slot')].map((slot) => {
+    const r = slot.querySelector('.rj45').getBoundingClientRect();
+    return {
+      x: (r.left - rowBox.left) / scale, y: (r.top - rowBox.top) / scale,
+      w: r.width / scale, h: r.height / scale,
+      on: slot.classList.contains('active'), vlan: Number(slot.dataset.vlan) || 0,
+    };
+  });
+  const w = row.offsetWidth;
+  const h = row.offsetHeight;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'rack-mini-ports';
+  canvas.width = Math.ceil(w * RACK_MINI_PX);
+  canvas.height = Math.ceil(h * RACK_MINI_PX);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(RACK_MINI_PX, RACK_MINI_PX);
+  ports.forEach((p) => {
+    ctx.beginPath();
+    // Rand wie im CSS innen (border-box): Linie 1 Design-Pixel nach innen
+    if (ctx.roundRect) ctx.roundRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2, 2);
+    else ctx.rect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+    if (p.on) { // wie .rj45: dunkel, Rand (VLAN-Farbe mit Schein), Pins, Einkerbung
+      ctx.fillStyle = '#030407';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = VLAN_RIM[p.vlan] || '#5a6272';
+      ctx.shadowColor = VLAN_RIM[p.vlan] ? `${VLAN_RIM[p.vlan]}8c` : 'transparent';
+      ctx.shadowBlur = VLAN_RIM[p.vlan] ? 5 * RACK_MINI_PX : 0;
+      ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = 'rgba(184, 145, 58, 0.45)'; // Pins: Streifen wie .rj45-pins, gemittelt
+      ctx.fillRect(p.x + p.w * 0.17, p.y + p.h * 0.14, p.w * 0.66, p.h * 0.24);
+      ctx.fillStyle = '#242932';
+      ctx.fillRect(p.x + p.w * 0.33, p.y + p.h * 0.79, p.w * 0.34, p.h * 0.21);
+      return;
+    } else {
+      const fill = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+      fill.addColorStop(0, '#2c323c');
+      fill.addColorStop(1, '#20252d');
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#3a4150';
+    }
+    ctx.stroke();
+  });
+  row.style.height = `${h}px`; // Höhe festhalten (border-box), Breite kommt vom Gehäuse
+  row.replaceChildren(canvas);
+  mini.dataset.lite = '';
+  return true;
+}
+
 function measureRackMini() {
   const mini = rackEls.map(({ bay }) => bay.querySelector('.rack-mini')).find(Boolean);
   if (!mini) return;
+  // erst messen (volle Kopie), dann leicht machen: die Höhe bleibt dieselbe
   const h = mini.offsetHeight;
+  rackEls.forEach(({ bay }) => bay.querySelectorAll('.rack-mini:not([data-lite])').forEach(liteRackMini));
   if (h && h !== rackView.heH) {
     rackView.heH = h;
     rackEls.forEach(({ el }) => {
@@ -8863,6 +9231,7 @@ const GARAGE_CAPTIONS = {
   empty: '<b>Deine erste Basis.</b> Noch ist die alte Garage leer – aber hier beginnt dein eigenes Rechenzentrum.',
   rack: '<b>Dein Rack steht!</b> Jetzt fehlt nur noch ein Switch – den SculptNet Racky V1 gibt es im Shop.',
   running: '<b>Wähle einen Switch aus.</b> Die Kamera zoomt hinein, dann kannst du ihn klicken und ausbauen – alle anderen produzieren weiter.',
+  editing: '<b>Bearbeitungsmodus.</b> Umbauen kostet nichts. Verkaufen bringt je nach Zustand 100, 75 oder 50 % des aktuellen Preises.',
 };
 
 // Im Spieltakt (über updateBase): Rack und Bildunterschrift
@@ -8881,10 +9250,11 @@ function checkRackBonus() {
   const before = rackView.bonus;
   rackView.bonus = bonus;
   if (before === undefined || bonus <= before || !uiReady) return;
+  if (bonus === 0) return;
   const step = RACK_BONUS.find((item) => item.bonus === bonus);
   showAchievementToast({
     icon: 'bolt', kicker: 'Rack-Bonus erreicht', dock: 'base',
-    name: `${step.switches} Switches mit je ${step.ports} Ports`, rewardText: `Ganzes Rack ${formatBonus(bonus)} Produktion`,
+    name: step.servers ? `${step.switches} Switches und ${serversText(step.servers)}` : `${step.switches} Switches mit je ${step.ports} Ports`, rewardText: `Ganzes Rack ${formatBonus(bonus)} Produktion`,
   });
 }
 
@@ -8894,17 +9264,133 @@ function updateRack() {
   updateCellarHeat();
   updateRackPriceNote();
   checkRackBonus();
-  const caption = !state.rack ? 'empty' : state.rack.main === null ? 'rack' : 'running';
+  const caption = !state.rack ? 'empty' : state.rack.main === null ? 'rack' : isEditing() ? 'editing' : 'running';
   if (garageCaptionEl.dataset.mode !== caption) {
     garageCaptionEl.dataset.mode = caption;
     garageCaptionEl.innerHTML = GARAGE_CAPTIONS[caption];
   }
 }
 
+/* ----- Rack-Tausch: altes Rack raus, neues rein (etwa 5 s) -----
+ * Am Spielstand ändert sich nichts Besonderes (installRack hängt HE an), das hier
+ * ist nur das Bild: Die Hardware löst sich als Block und schwebt nach vorn (keine
+ * Fläche daneben nötig, klappt auch zwischen Nachbar-Racks), dahinter verblasst
+ * das alte Rack, das neue setzt auf, dann fährt der Block zurück und die
+ * Einschübe werden festgeschraubt. Ein Klick in die Garage überspringt.
+ * Bilder: zwei Kopien des alten Racks (nur Rahmen / nur Inhalt), vor dem
+ * Spielstandwechsel gemacht (captureRackSwap). */
+const RACK_SWAP = { lift: 1100, oldOut: [1100, 800], newIn: [1900, 1000], back: [3000, 1300] };
+const rackSwap = { run: null };
+
+function captureRackSwap(el = rackEl) {
+  if (garageEl.hidden || reduceMotion.matches || typeof el.animate !== 'function') return null;
+  const copy = (cls) => {
+    const clone = el.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach((child) => child.removeAttribute('id'));
+    clone.classList.add('rack-swap', cls);
+    clone.classList.remove('is-focus');
+    clone.setAttribute('aria-hidden', 'true');
+    clone.inert = true;
+    return clone;
+  };
+  return { el, frame: copy('is-swap-frame'), load: copy('is-swap-load') };
+}
+
+// also: weitere Teile des neuen Racks (Halle: die obere Hälfte des Hochracks), blenden mit ein
+function playRackSwap(shot, also = []) {
+  if (!shot) return;
+  const { el, frame, load } = shot;
+  el.before(frame);
+  el.after(load);
+  [el, ...also].forEach((part) => part.classList.add('is-swap-new'));
+  rackFx.busy = true;
+  const dy = el.offsetTop - frame.offsetTop; // Rack wächst nach oben: der Inhalt sitzt danach so viel höher
+  const anims = [];
+  const timers = [];
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const play = (target, keys, opts) => {
+    const anim = target.animate(keys, { fill: 'both', ...opts });
+    anims.push(anim);
+    return anim;
+  };
+  const lifted = 'translate(0, -6%) scale(1.12)';
+  // 1. Block löst sich und schwebt nach vorn
+  play(load, [
+    { transform: 'none', filter: 'drop-shadow(0 0 0 rgba(0, 0, 0, 0))' },
+    { transform: lifted, filter: 'drop-shadow(0 18px 16px rgba(0, 0, 0, 0.55))' },
+  ], { duration: RACK_SWAP.lift, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' });
+  playSound('tap');
+  // 2. Altes Rack verblasst und sackt leicht ab
+  play(frame, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(2%)' }],
+    { delay: RACK_SWAP.oldOut[0], duration: RACK_SWAP.oldOut[1], easing: 'ease-in' });
+  // 3. Neues Rack setzt auf: dumpf, mit Staub und Ruck
+  // in px, damit beide Hälften eines Hochracks genau gleich weit fallen
+  const drop = Math.max(6, Math.round(el.offsetHeight * 0.05));
+  [el, ...also].forEach((part) => play(part, [
+    { opacity: 0, transform: `translateY(${-drop}px)` },
+    { opacity: 1, transform: 'translateY(0)', offset: 0.7, easing: 'ease-out' },
+    { opacity: 1, transform: `translateY(${-Math.round(drop * 0.12)}px)`, offset: 0.85 },
+    { opacity: 1, transform: 'none' },
+  ], { delay: RACK_SWAP.newIn[0], duration: RACK_SWAP.newIn[1], easing: 'cubic-bezier(0.5, 0, 0.75, 0.4)' }));
+  const landAt = RACK_SWAP.newIn[0] + RACK_SWAP.newIn[1] * 0.7;
+  const dust = document.createElement('span');
+  dust.className = 'rack-swap-dust';
+  el.appendChild(dust);
+  play(dust, [
+    { opacity: 0, transform: 'scaleX(0.5)' },
+    { opacity: 1, transform: 'scaleX(1)', offset: 0.25 },
+    { opacity: 0, transform: 'scaleX(1.35) translateY(-30%)' },
+  ], { delay: landAt, duration: 900, easing: 'ease-out' });
+  play(garageEl.querySelector('.garage-frame'), [{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 -2px' }, { translate: '0 0' }],
+    { delay: landAt, duration: 260, fill: 'none' });
+  at(landAt, () => playSound('land'));
+  // 4. Block fährt zurück an seinen Platz im neuen Rack
+  play(load, [
+    { transform: lifted, filter: 'drop-shadow(0 18px 16px rgba(0, 0, 0, 0.55))' },
+    { transform: `translate(0, ${dy}px) scale(1.015)`, offset: 0.85, filter: 'drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3))' },
+    { transform: `translate(0, ${dy}px)`, filter: 'drop-shadow(0 0 0 rgba(0, 0, 0, 0))' },
+  ], { delay: RACK_SWAP.back[0], duration: RACK_SWAP.back[1], easing: 'cubic-bezier(0.45, 0, 0.2, 1)', composite: 'replace' });
+  const seatAt = RACK_SWAP.back[0] + RACK_SWAP.back[1];
+  const end = (skip) => {
+    if (rackSwap.run !== run) return;
+    rackSwap.run = null;
+    timers.forEach(clearTimeout);
+    anims.forEach((anim) => anim.cancel());
+    frame.remove();
+    load.remove();
+    dust.remove();
+    [el, ...also].forEach((part) => part.classList.remove('is-swap-new'));
+    document.removeEventListener('pointerdown', onSkip, true);
+    if (skip) {
+      rackFx.busy = false;
+      return;
+    }
+    // Festschrauben, danach ein Lichtreflex übers ganze Rack
+    playSound('diskIn');
+    let screwMs = 0;
+    el.querySelectorAll('.rack-mini').forEach((mini, i) => { screwMs = Math.max(screwMs, playScrewsIn(mini, i * 90)); });
+    [el, ...also].forEach((part) => part.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.25)', offset: 0.3 }, { filter: 'brightness(1)' }],
+      { delay: Math.max(0, screwMs - 200), duration: 600, easing: 'ease-out' }));
+    setTimeout(() => { rackFx.busy = false; }, screwMs + 200);
+  };
+  const onSkip = (event) => {
+    if (!garageEl.contains(event.target)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    end(true);
+  };
+  const run = { end };
+  rackSwap.run = run;
+  document.addEventListener('pointerdown', onSkip, true);
+  at(seatAt, () => end(false));
+}
+
 // Rack wird aufgestellt: senkt sich auf den Platz, kurzes Rütteln
 function playRackArrive(el = rackEl) {
   if (reduceMotion.matches || typeof el.animate !== 'function') return;
   rackFx.busy = true;
+  playSound('land');
   const anim = el.animate([
     { transform: 'translateY(-120%)', opacity: 0 },
     { transform: 'translateY(0)', opacity: 1, offset: 0.6, easing: 'ease-out' },
@@ -8915,27 +9401,6 @@ function playRackArrive(el = rackEl) {
   garageEl.querySelector('.garage-frame').animate(
     [{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 -2px' }, { translate: '0 0' }],
     { duration: 260, delay: 520 }
-  );
-}
-
-// Größeres Rack: Das alte wird angehoben, darunter wächst der neue Rahmen hervor
-function playRackGrow() {
-  if (garageEl.hidden || reduceMotion.matches || typeof rackEl.animate !== 'function') return;
-  const { slots } = rackView;
-  const diff = slots[slots.length - 1].el.offsetTop - slots[RACK_PRODUCT.he - 1].el.offsetTop; // Höhe der neuen HE
-  if (diff <= 0) return;
-  rackFx.busy = true;
-  const cut = (px) => `inset(-60% -60% ${px}px -60%)`; // unten noch im Boden, sonst frei
-  const anim = rackEl.animate([
-    { transform: `translateY(${diff}px)`, clipPath: cut(diff) },
-    { transform: `translateY(${diff * 0.97}px)`, clipPath: cut(diff * 0.97), offset: 0.14 },
-    { transform: 'translateY(-4px)', clipPath: cut(0), offset: 0.84, easing: 'ease-in' },
-    { transform: 'translateY(0)', clipPath: cut(0) },
-  ], { duration: 1500, easing: 'cubic-bezier(0.6, 0, 0.2, 1)' });
-  anim.onfinish = anim.oncancel = () => { rackFx.busy = false; };
-  garageEl.querySelector('.garage-frame').animate(
-    [{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 -2px' }, { translate: '0 0' }],
-    { duration: 260, delay: 1480 }
   );
 }
 
@@ -8975,11 +9440,13 @@ function playBlackout(modelId) {
   blackoutEl.querySelector('.blackout-text b').textContent = title;
   blackoutEl.querySelector('.blackout-text span').textContent = line;
   const trip = () => {
+    playSound('blackout');
     state.garage.blackoutAt = Date.now();
     state.garage.blackouts = count + 1;
     saveGame();
   };
   const done = () => {
+    blackoutRunning = false; // Musik blendet wieder ein (musik.js)
     garageEl.classList.remove('is-overload', 'is-dark', 'is-light-on');
     blackoutEl.className = 'garage-blackout';
     rackView.key = null; // HE wieder leer zeichnen
@@ -8999,6 +9466,7 @@ function playBlackout(modelId) {
   }
   setCamLock(true);
   garageCam.busy = true;
+  blackoutRunning = true; // Musik blendet aus (musik.js)
   const unit = createRackUnit(modelId); // nur fürs Bild, nie im Spielstand
   slot.el.classList.remove('is-empty');
   slot.body.innerHTML = rackUnitHtml(unit, index, false);
@@ -9061,8 +9529,9 @@ function updateFuseBox() {
     bar.classList.toggle('is-on', i < count);
     bar.classList.toggle('is-full', count >= getPowerSlots() && i < count);
   });
-  // Starkstromkasten im Keller: eine Lampe je Switch
-  document.querySelectorAll('#cellar-power-leds circle').forEach((led, i) => led.classList.toggle('is-on', i < count));
+  // Starkstromkasten im Keller: eine Lampe je belegter HE
+  const used = getRackSize() - getFreeRackSlotCount();
+  document.querySelectorAll('#cellar-power-leds circle').forEach((led, i) => led.classList.toggle('is-on', i < used));
 }
 
 // Einschub gleitet von rechts in seine HE, das Rack ruckelt beim Einrasten
@@ -9071,6 +9540,7 @@ function playUnitInsert(index) {
   const slot = rackView.slots[index];
   if (!slot) return;
   rackFx.busy = true;
+  playSound('slideIn');
   const anim = slot.body.animate([
     { transform: 'translateX(70%)', opacity: 0 },
     { transform: 'translateX(-2%)', opacity: 1, offset: 0.8 },
@@ -9198,10 +9668,14 @@ function initRack() {
   initGarageLife();
   initGarageGreeting();
   initRenovation();
+  initHall();
+  initBaron();
   initCustomers();
   initVlans();
   initCables();
   initRackFocus();
+  initRacks();
+  initDevices(); // geraete.js
   garageBackEl.addEventListener('click', zoomToGarage);
   window.addEventListener('resize', () => {
     fitRackySwitch();
@@ -9214,7 +9688,13 @@ function initRack() {
     new ResizeObserver(measureRackMini).observe(rackEl);
     new ResizeObserver(() => {
       fitRackySwitch();
-      if (isPanelView()) fitPatch();
+      // Panel wandert: Die Kabel ziehen in seinem Element von selbst mit, wecken muss
+      // sie nur ein neuer Maßstab (sonst liefe die Schleife bei jedem Fenster in jedem Bild)
+      if (isPanelView()) {
+        const { scale, h } = cableStage;
+        fitPatch();
+        if (cableStage.scale !== scale || cableStage.h !== h) wakeCables();
+      }
     }).observe(document.querySelector('.game-area'));
   }
   // Kamerafahrt: keine Tasten (Leertaste, Enter, Escape …) bis sie fertig ist
@@ -9317,29 +9797,33 @@ function updateGarageMonitor(rate, now) {
   life.chartAt = now + CHART_STEP_MS;
   life.wobble = life.wobble * 0.5 + (Math.random() - 0.5) * 0.24;
   const sample = rate * (1 + life.wobble);
-  if (!life.chart.length) life.chart = Array.from({ length: CHART_POINTS }, () => rate * (1 + (Math.random() - 0.5) * 0.2));
+  // ein Punkt mehr als sichtbar: Er liegt links hinter dem Bildschirmrand (Clip ab x 620),
+  // dort fällt der älteste weg, ohne dass die Kurve am Rand abhakt
+  if (!life.chart.length) life.chart = Array.from({ length: CHART_POINTS + 1 }, () => rate * (1 + (Math.random() - 0.5) * 0.2));
   life.chart.push(sample);
-  while (life.chart.length > CHART_POINTS + 1) life.chart.shift();
+  while (life.chart.length > CHART_POINTS + 2) life.chart.shift();
   const max = Math.max(...life.chart, 1) * 1.15;
-  const line = life.chart.map((v, i) => `${i ? 'L' : 'M'}${620 + i * 4} ${(178 - (v / max) * 20).toFixed(1)}`).join('');
+  const line = life.chart.map((v, i) => `${i ? 'L' : 'M'}${616 + i * 4} ${(178 - (v / max) * 20).toFixed(1)}`).join('');
   document.getElementById('garage-chart-line').setAttribute('d', line);
-  document.getElementById('garage-chart-area').setAttribute('d', `${line}V179H620Z`);
+  document.getElementById('garage-chart-area').setAttribute('d', `${line}V179H616Z`);
   if (!reduceMotion.matches) {
     document.getElementById('garage-chart').animate(
       [{ transform: 'translateX(4px)' }, { transform: 'translateX(0px)' }], { duration: CHART_STEP_MS }
     );
   }
   const unitsEl = document.getElementById('garage-monitor-units');
-  const size = getRackSize() || RACK_PRODUCT.he;
+  const cells = getRackCells();
+  const size = cells.length || RACK_PRODUCT.he;
   if (unitsEl.children.length !== size) { // zusammen 64 breit
     const gap = size > 2 * RACK_HE ? 1.3 : size > RACK_HE ? 2 : size > RACK_PRODUCT.he ? 4.4 : 6.5;
     unitsEl.setAttribute('stroke-linecap', size > RACK_HE ? 'butt' : 'round');
     const w = (64 - gap * (size - 1)) / size;
     unitsEl.innerHTML = Array.from({ length: size }, (_, i) => `<path d="M${(622 + i * (w + gap)).toFixed(1)} 184h${w.toFixed(1)}"/>`).join('');
   }
-  unitsEl.querySelectorAll('path').forEach((bar, i) => {
+  unitsEl.querySelectorAll('path').forEach((bar, n) => {
+    const i = cells[n];
     const unit = state.rack && state.rack.units[i];
-    const ports = unit ? (i === state.rack.main ? getPortCount() : getUnitPortCount(unit)) : 0;
+    const ports = unit ? getRackUnitPorts(i) : i !== undefined && getServerAt(i) ? 1 : 0;
     bar.classList.toggle('is-on', ports > 0);
     bar.classList.toggle('is-idle', Boolean(unit) && ports === 0);
   });
@@ -9402,10 +9886,15 @@ const CAT_POSES = {
   roll: { ...CAT_STAND, hip: [20, 35.5, 8], chest: [47, 35.5, 8], head: [58.5, 35, 150], front: [0.7], shut: [1], belly: [34, 31, 15, 4.4, 0, 1], stripes: [0], tail: [14, 38, 8, 37, 4, 40, 1, 43], rearN: [21, 31, 21, 19], rearF: [27, 30, 27, 18], foreN: [41, 31, 41, 19], foreF: [46, 30, 46, 18], kick: [1] },
 };
 
+// Leistung (stepCat): Abstand zwischen zwei Bildern der Katze in ms
+const CAT_DRAW_MS = 33;   // in Bewegung: etwa 30 Bilder pro Sekunde
+const CAT_IDLE_MS = 100;  // ruhig sitzend: 10 Bilder pro Sekunde
+const CAT_SHOWN_MS = 500; // so oft prüfen, ob sie zu sehen ist
 const garageCat = {
   track: null, el: null, svg: null, raf: 0, last: null, next: null, x: -10, y: 5,
   clock: 0, stamp: 0, timeScale: 1, waits: [], move: null, held: false, flow: 1, hop: null,
   pose: null, blend: null, face: 1, turn: null, step: 0, blinkAt: 2000,
+  drawnAt: 0, moved: false, shown: true, shownAt: 0, // Leistung: wann zuletzt gezeichnet, ist sie zu sehen
 };
 
 const GARAGE_CAT_SVG = `<svg viewBox="0 0 72 46" aria-hidden="true" stroke-linecap="round" fill="none"><g data-c="all">
@@ -9530,7 +10019,9 @@ function stepCat(stamp) {
     const y = m.y0 + (m.y1 - m.y0) * k;
     // Schrittphase aus dem Weg: die Pfoten rutschen nicht (beim Rennen gedeckelt)
     cat.step += Math.min(Math.hypot(x - cat.x, (y - cat.y) / 2) * 2.4, dt * 0.024);
-    placeCat(x, y);
+    cat.x = x; // Position setzt erst das Zeichnen (s. u.)
+    cat.y = y;
+    cat.moved = true;
     if (time >= duration) {
       cat.move = null;
       m.done();
@@ -9557,7 +10048,23 @@ function stepCat(stamp) {
   }
   if (now > cat.blinkAt + 170) cat.blinkAt = now + randomBetween([2200, 6500]);
   const blink = now > cat.blinkAt ? Math.sin(((now - cat.blinkAt) / 170) * Math.PI) : 0;
-  drawCat(cat.svg, cat.pose, { t: now / 1000, step: cat.step, blink, face: cat.face, hop });
+  // Leistung: Gerechnet wird jedes Bild, gezeichnet seltener. In Bewegung (Laufen,
+  // Haltung wechseln, Blinzeln …) 30-mal pro Sekunde, beim ruhigen Sitzen 10-mal,
+  // gar nicht, solange sie nicht zu sehen ist (Zoom-Ansicht, Fenster davor).
+  if (stamp - cat.shownAt > CAT_SHOWN_MS) {
+    cat.shownAt = stamp;
+    cat.shown = typeof cat.el.checkVisibility !== 'function'
+      || cat.el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  }
+  const busy = cat.move || cat.blend || cat.turn || cat.hop || cat.held || blink > 0 || cat.pose.gait[0] > 0.5;
+  if (cat.shown && stamp - cat.drawnAt >= (busy ? CAT_DRAW_MS : CAT_IDLE_MS)) {
+    cat.drawnAt = stamp;
+    if (cat.moved) {
+      cat.moved = false;
+      placeCat(cat.x, cat.y);
+    }
+    drawCat(cat.svg, cat.pose, { t: now / 1000, step: cat.step, blink, face: cat.face, hop });
+  }
 
   const due = cat.waits.filter((wait) => wait.until <= now);
   if (due.length) {
@@ -9802,6 +10309,7 @@ function petGarageCat() {
     noteBitsGain(amount);
     saveGame();
   }
+  playSound('catMeow');
   floatGarageGain(el, amount > 0 ? `♥ +${formatBits(amount)}` : '♥', 'is-cat');
   if (reduceMotion.matches) return;
   // unterwegs oder im Sitzen: genießt kurz, dann geht es weiter wie vorher
@@ -9825,8 +10333,9 @@ function petGarageCat() {
  * { panels: [{ model, jacks: [Kunde|null …], plugs: [Kabel-ID|null …] }],
  *   stock, offers: [Anfrage …], nextOfferAt, seq }
  *  - Inventar (stock) und Anfragen gelten für alle Panels gemeinsam (getPatch).
- *  - getPanel ist das Panel in der Ansicht (customersView.active). Es gibt eins je
- *    Rack, das größere ersetzt das kleine (upgradePanel, Bauarten: PANEL_MODELS).
+ *  - getPanel ist das Panel in der Ansicht (customersView.active = Stellplatz). Es gibt
+ *    eins je Rack (panel.place), das größere ersetzt das kleine (upgradePanel, Bauarten: PANEL_MODELS).
+ *  - Steckt in der HE ein Server, versorgt er die Anschlüsse dort (alles außer Großkunden).
  *  - Anfragen kommen von selbst (höchstens CUSTOMER_OFFERS). Anschließen in der
  *    Patchpanel-Ansicht: Anfrage annehmen (customersView.selected), dann ein
  *    Kabel in einen passenden Anschluss stecken (plugRope -> connectCustomer).
@@ -9843,9 +10352,9 @@ function petGarageCat() {
  *    Download Bits (Anteil an der Rack-Produktion ohne Boosts und Aktivität). */
 const rackPanelEl = document.getElementById('rack-panel');
 const rackCablesEl = document.getElementById('rack-cables');
-// Panel und Kabel im Garagenbild je Rack: Panel i gehört immer zu Rack i
+// Panel und Kabel im Garagenbild je Stellplatz
 const rackPanels = [{ el: rackPanelEl, cables: rackCablesEl },
-  ...['rack2', 'rack3'].map((id) => ({ el: document.getElementById(`${id}-panel`), cables: document.getElementById(`${id}-cables`) }))];
+  ...['rack2', 'rack3', 'rack4', 'rack5', 'rack6', 'rack7', 'rack8'].map((id) => ({ el: document.getElementById(`${id}-panel`), cables: document.getElementById(`${id}-cables`) }))];
 const patchRacksEl = document.getElementById('patch-racks');
 const customersBodyEl = document.getElementById('customers-body');
 const customersWindowEl = document.getElementById('customers-window');
@@ -9862,11 +10371,12 @@ const customersView = { active: 0, key: null, panelKey: null, selected: null, no
 const getPatch = () => (isChapter2() && state.rack ? state.rack.patch : null);
 function getPanel() {
   const patch = getPatch();
-  return patch ? patch.panels[customersView.active] || patch.panels[0] : null;
+  return patch ? getPanelAt(customersView.active) || patch.panels[0] : null;
 }
+const getPanelAt = (place) => (getPatch() ? getPatch().panels.find((panel) => panel.place === place) : undefined);
 const getPanelModel = (panel = getPanel()) => PANEL_MODELS[panel.model];
-// Nummer des Panels = Nummer seines Racks (0 = Rack 1)
-const getPanelIndex = (panel = getPanel()) => Math.max(0, getPatch().panels.indexOf(panel));
+// Stellplatz des Racks, auf dem das Panel sitzt (0 = Mitte)
+const getPanelIndex = (panel = getPanel()) => panel.place;
 // Anschlüsse aller Panels zusammen
 const getJackTotal = () => getPatch().panels.reduce((sum, panel) => sum + panel.jacks.length, 0);
 const getCustomerType = (id) => CUSTOMER_TYPES.find((type) => type.id === id);
@@ -9877,9 +10387,9 @@ const getOtherPanels = (offer) => getPatch().panels.filter((panel) => panel !== 
   && panel.jacks.some((customer, jack) => !customer && !panel.plugs[jack] && fitsJack(offer, jack, panel)));
 const getNextOfferAt = (patch, now) => now + randomBetween(CUSTOMER_NEXT_MS) / patch.panels.length;
 
-function createPanel(model = 'patch6') {
+function createPanel(model = 'patch6', place = 0) {
   const { jacks } = PANEL_MODELS[model];
-  return { model, jacks: Array(jacks).fill(null), plugs: Array(jacks).fill(null) };
+  return { model, place, jacks: Array(jacks).fill(null), plugs: Array(jacks).fill(null) };
 }
 
 const createPatchState = (model) => ({ panels: [createPanel(model)], stock: {}, offers: [], nextOfferAt: 0, seq: 0 });
@@ -9900,7 +10410,7 @@ function loadCustomer(raw) {
 
 function loadPanel(saved) {
   if (!saved || typeof saved !== 'object' || !Array.isArray(saved.jacks)) return null;
-  const panel = createPanel(Object.hasOwn(PANEL_MODELS, saved.model) ? saved.model : 'patch6');
+  const panel = createPanel(Object.hasOwn(PANEL_MODELS, saved.model) ? saved.model : 'patch6', saved.place);
   panel.jacks = panel.jacks.map((_, i) => loadCustomer(saved.jacks[i]));
   panel.plugs = panel.plugs.map((_, i) => (Array.isArray(saved.plugs) && getCableProduct(saved.plugs[i]) ? saved.plugs[i] : null));
   // Alte Spielstände: Kunden ohne gekauftes Kabel bekommen eines geschenkt,
@@ -9917,7 +10427,7 @@ function loadPatchState(saved) {
   if (!saved || typeof saved !== 'object') return null;
   // Alte Spielstände: genau ein Panel, Inventar und Anfragen lagen mit darin
   const list = Array.isArray(saved.jacks) ? [saved] : Array.isArray(saved.panels) ? saved.panels : [];
-  const panels = list.map(loadPanel).filter(Boolean);
+  const panels = list.map(loadPanel).filter(Boolean); // Stellplätze prüft loadRackParts
   if (!panels.length) return null;
   const patch = createPatchState();
   patch.panels = panels;
@@ -9938,7 +10448,9 @@ function getRackUnitPorts(index) {
 
 const getBestRackPorts = () => Math.max(0, ...state.rack.units.map((_, i) => getRackUnitPorts(i)));
 // Reicht der Switch in dieser HE für die Kundenart (Ports, bei Großkunden auch das Kunden-VLAN)?
+// Server versorgen jede Kundenart ohne VLAN, sobald irgendein Switch Leitung liefert
 function fitsUnit(type, index) {
+  if (getServerAt(index)) return !type.vlan && getLineSupply() > 0;
   const ports = getRackUnitPorts(index);
   return ports >= type.ports && (!type.vlan || getVlanCounts(state.rack.units[index], ports)[2] >= type.vlan);
 }
@@ -9968,12 +10480,12 @@ const getCustomerStars = (customer) => CUSTOMER_STARS.filter((star) => customer.
 // (unit: HE, an der er hängt; ihr Kunden-VLAN erhöht die Zahlung)
 function getCustomerPay(customer, unit) {
   const stars = getCustomerStars(customer);
-  return Math.round(customer.rubies * (1 + (stars ? CUSTOMER_STARS[stars - 1].bonus : 0)) * (1 + getVlanBonus('customers', unit)));
+  return Math.round(customer.rubies * (1 + (stars ? CUSTOMER_STARS[stars - 1].bonus : 0)) * (1 + getVlanBonus('customers', unit)) * (1 + getServerRubyBonus(unit)) * getDeviceRubyFactor());
 }
 
 function getNextStarText(customer) {
   const next = CUSTOMER_STARS[getCustomerStars(customer)];
-  return next ? `nächster Stern in ${Math.ceil(next.minutes - customer.online / 60)} min` : 'Stammkunde, mehr geht nicht';
+  return next ? `nächster Stern in ${Math.ceil((next.minutes - customer.online / 60) / getStarSpeed())} min` : 'Stammkunde, mehr geht nicht';
 }
 
 const starsHtml = (count) => (count
@@ -10063,23 +10575,26 @@ function updateCustomers(seconds, now) {
   let rubies = 0;
   let bits = 0;
   const paid = []; // [Anschluss, Rubys] im Panel der Ansicht
-  const sums = getPatch().panels.map(() => 0); // Rubys je Rack
+  const sums = rackPanels.map(() => 0); // Rubys je Rack
   const risen = []; // Kunden mit neuem Stern
+  let payments = 0; // Zahlungen dieses Takts (Glücks-Platte)
   getOnlineCustomers().forEach(({ customer, panel, jack }) => {
     const pay = getCustomerPay(customer, getJackUnit(jack, panel));
     const stars = getCustomerStars(customer);
     customer.progress += seconds;
-    customer.online += seconds;
+    customer.online += seconds * getStarSpeed(); // Archiv-Platte: schneller Stammkunde (nas.js)
     if (getCustomerStars(customer) > stars) risen.push(customer);
     const times = Math.floor(customer.progress / CUSTOMER_PAY_S);
     if (!times) return;
     customer.progress -= times * CUSTOMER_PAY_S;
     rubies += times * pay;
+    payments += times;
     sums[getPanelIndex(panel)] += times * pay;
     if (panel === getPanel()) paid.push([jack, times * pay]);
     bits += times * getCustomerBits([customer]);
   });
   if (risen.length) celebrateStars(risen);
+  rollDiskLuck(payments); // Glücks-Platte (nas.js)
   if (!rubies) return;
   state.rubies += rubies;
   state.bits += bits;
@@ -10144,6 +10659,7 @@ function connectCustomer(offerId, jack) {
   customersView.selected = null;
   showPatchNote(`<b>${customer.name}</b> ist online und zahlt <b>+${getCustomerPay(customer, getJackUnit(jack))} Rubys</b> pro Minute.`);
   afterCableChange();
+  playSound('online');
   const tagEl = patchTagsEl.querySelector(`[data-tag="${jack}"]`);
   if (tagEl && !reduceMotion.matches && typeof tagEl.animate === 'function') {
     tagEl.animate([{ opacity: 0, transform: 'translate(-50%, 10px) scale(0.8)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
@@ -10194,7 +10710,7 @@ function getCablePath(jack, panel) {
   const lane = (jack * 5) / (model.jacks - 1); // 0 bis 5, egal wie viele Anschlüsse
   const run = top - 0.7 - lane * 0.9;
   const side = 101.5 + lane * 1.3;
-  const unit = getHeOf(getJackUnit(jack, panel)) - 1;
+  const unit = getJackUnit(jack, panel) % RACK_HE; // Lage im eigenen Rack (nicht die HE-Nummer: Hochrack zählt bis 12)
   const per = getJacksPerUnit(panel);
   const y = top + 3.2 + 1.8 + unit * (he + 1.6) + he / 2 + (per > 1 ? 1.3 - (2.6 * (jack % per)) / (per - 1) : 0);
   return `M${x} ${1.2 + he / 2}V${run - 1}q0 1 1 1H${side - 1}q1 0 1 1V${y - 1}q0 1 -1 1H97.5`;
@@ -10209,7 +10725,8 @@ function applyPanelModel() {
     el.style.setProperty('--js', model.step);
   };
   apply(patchWrapperEl, getPanelModel());
-  getPatch().panels.forEach((panel, i) => {
+  getPatch().panels.forEach((panel) => {
+    const i = panel.place;
     apply(rackPanels[i].el, getPanelModel(panel));
     rackPanels[i].cables.style.setProperty('--w', Math.max(0.5, getPanelModel(panel).step / 8));
   });
@@ -10225,12 +10742,12 @@ function renderPanel() {
   const panel = getPanel();
   const { panels } = getPatch() || { panels: [] };
   rackPanels.forEach(({ el, cables }, i) => {
-    const on = i < panels.length;
+    const on = Boolean(panel) && Boolean(getPanelAt(i));
     if (el.hidden === on) el.hidden = !on;
     if (cables.classList.contains('is-on') !== on) cables.classList.toggle('is-on', on);
   });
   if (!panel) return;
-  const key = `${rackView.heH}|${getPanelIndex()}|${panels.map((item) => `${item.model}|${item.jacks.map((customer, i) => (customer ? `${customer.id}:${getCustomerStars(customer)}:${getCustomerPay(customer, getJackUnit(i, item))}:${fitsJack(customer, i, item)}` : '-')).join()}|${item.plugs.join()}`).join('|')}|${state.rack.units.map((unit, i) => (unit ? getRackUnitPorts(i) > 0 : '-')).join()}`;
+  const key = `${rackView.heH}|${getPanelIndex()}|${getLineSupply() > 0}|${state.rack.servers.map((server) => server.at).join()}|${panels.map((item) => `${item.place}${item.model}|${item.jacks.map((customer, i) => (customer ? `${customer.id}:${getCustomerStars(customer)}:${getCustomerPay(customer, getJackUnit(i, item))}:${fitsJack(customer, i, item)}` : '-')).join()}|${item.plugs.join()}`).join('|')}|${state.rack.units.map((unit, i) => (unit ? getRackUnitPorts(i) > 0 : '-')).join()}`;
   if (customersView.panelKey === key) return;
   customersView.panelKey = key;
   applyPanelModel();
@@ -10244,7 +10761,7 @@ function renderPanel() {
     return `<i data-n="${i + 1}" class="${classes}" style="${colors}"><em class="jack-led" style="--age: ${-Math.round(age)}ms; --beat: ${2100 + i * 230}ms"></em></i>`;
   }).join('');
   patchEl.querySelector('.rack-panel-jacks').innerHTML = jacksHtml(panel);
-  panels.forEach((item, i) => { rackPanels[i].el.querySelector('.rack-panel-jacks').innerHTML = jacksHtml(item); });
+  panels.forEach((item) => { rackPanels[item.place].el.querySelector('.rack-panel-jacks').innerHTML = jacksHtml(item); });
   cableStage.markKey = null; // Markierungen neu setzen
   markCableTargets();
   // Schilder über dem großen Panel: wer hängt an welchem Kabel?
@@ -10252,7 +10769,7 @@ function renderPanel() {
     const customer = panel.jacks[i];
     if (!customer) {
       const unit = getJackUnit(i);
-      const text = !state.rack.units[unit] ? 'kein Switch' : !getRackUnitPorts(unit) ? 'kein Port' : plug ? 'ohne Kunde' : 'frei';
+      const text = !state.rack.units[unit] && !getServerAt(unit) ? 'HE leer' : !isJackLive(i) ? 'kein Port' : plug ? 'ohne Kunde' : 'frei';
       return `<div class="patch-tag is-idle${text === 'frei' || text === 'ohne Kunde' ? ' is-free' : ''}" style="--i: ${i}" title="Port ${i + 1}: ${text}"><span>${text}</span></div>`;
     }
     const type = getCustomerType(customer.type);
@@ -10264,24 +10781,23 @@ function renderPanel() {
       <span class="tag-ring" data-pay="${i}">${customerIcon(type)}</span><span class="patch-tag-pay">${paused ? '–' : `+${pay}`}</span>
       ${starsHtml(stars) || `<span class="cust-stars"><i>${'★'.repeat(CUSTOMER_STARS.length)}</i></span>`}</div>`;
   }).join('');
-  panels.forEach((item, i) => { rackPanels[i].cables.innerHTML = item.jacks.map((customer, jack) => {
+  panels.forEach((item) => { rackPanels[item.place].cables.innerHTML = item.jacks.map((customer, jack) => {
     if (!customer) return '';
     const path = getCablePath(jack, item);
     return `<g data-jack="${jack}" class="${fitsJack(customer, jack, item) ? '' : 'is-paused'}" style="--c: ${getCableProduct(item.plugs[jack]).color}"><path class="cable-edge" d="${path}"/><path class="cable" d="${path}"/><path class="cable-flow" d="${path}"/></g>`;
   }).join(''); });
-  panels.forEach((item, i) => rackPanels[i].el.setAttribute('aria-label',
-    `Patchpanel${panels.length > 1 ? ` von Rack ${i + 1}` : ''}: ${item.jacks.filter(Boolean).length} von ${item.jacks.length} Kunden angeschlossen – heranzoomen`));
+  panels.forEach((item) => rackPanels[item.place].el.setAttribute('aria-label',
+    `Patchpanel${panels.length > 1 ? ` auf ${getRackName(item.place)}` : ''}: ${item.jacks.filter(Boolean).length} von ${item.jacks.length} Kunden angeschlossen – heranzoomen`));
   // Umschalter in der Patchpanel-Ansicht
   patchRacksEl.hidden = panels.length < 2;
-  patchRacksEl.innerHTML = panels.length < 2 ? '' : panels.map((item, i) => `<button type="button" data-panel="${i}" aria-pressed="${item === panel}">Rack ${i + 1}<small>${item.jacks.filter(Boolean).length}/${item.jacks.length}</small></button>`).join('');
+  patchRacksEl.innerHTML = panels.length < 2 ? '' : getPlaces().map(getPanelAt).filter(Boolean).map((item) => `<button type="button" data-panel="${item.place}" aria-pressed="${item === panel}">${getPlaceName(item.place)}<small>${item.jacks.filter(Boolean).length}/${item.jacks.length}</small></button>`).join('');
 }
 
 // Patchpanel-Ansicht: zum Panel des anderen Racks wechseln (eine angenommene Anfrage bleibt angenommen)
 function switchPanel(index) {
-  const patch = getPatch();
-  if (!patch || !patch.panels[index] || index === getPanelIndex() || garageCam.busy || !isPanelView()) return;
+  if (!getPanelAt(index) || index === getPanelIndex() || garageCam.busy || !isPanelView()) return;
   stopCables(); // lose Kabel liegen wieder im Inventar
-  const side = index > getPanelIndex() ? 34 : -34;
+  const side = getPlaceOrder().indexOf(index) > getPlaceOrder().indexOf(getPanelIndex()) ? 34 : -34;
   customersView.active = index;
   customersView.note = null;
   renderPanel();
@@ -10299,6 +10815,7 @@ function switchPanel(index) {
 function playPanelArrive(el = rackPanelEl) {
   if (reduceMotion.matches || typeof el.animate !== 'function') return;
   rackFx.busy = true;
+  playSound('land');
   const anim = el.animate([
     { transform: 'translateY(-260%)', opacity: 0 },
     { transform: 'translateY(0)', opacity: 1, offset: 0.7, easing: 'ease-out' },
@@ -10313,7 +10830,7 @@ function upgradePanel(model) {
   showRackOverview(); // ein Kabel in der Hand kommt vorher zurück
   const { panels } = getPatch();
   const [old] = panels;
-  const panel = createPanel(model);
+  const panel = createPanel(model, old.place);
   old.jacks.forEach((customer, jack) => {
     const to = getJackUnit(jack, old) * getJacksPerUnit(panel) + (jack % getJacksPerUnit(old));
     panel.jacks[to] = customer;
@@ -10326,17 +10843,15 @@ function upgradePanel(model) {
   playPanelArrive();
 }
 
-// Panel für Rack 2 oder 3: eigene Anschlüsse, Inventar und Anfragen sind gemeinsam
-function installExtraPanel({ panelRack, panelModel }) {
-  const { panels } = getPatch();
-  if (panels.length !== panelRack || getRackTotal() <= panelRack) return;
-  panels.push(createPanel(panelModel));
-  customersView.active = panelRack; // dort geht es gleich weiter
+// Weiteres Panel auf ein anderes Rack: eigene Anschlüsse, Inventar und Anfragen sind gemeinsam
+function installExtraPanel(place) {
+  getPatch().panels.push(createPanel('patch12', place));
+  customersView.active = place; // dort geht es gleich weiter
   saveGame();
-  showRackOverview(panelRack * RACK_HE);
+  showRackOverview();
   updateRack();
   updateCustomersUi();
-  playPanelArrive(rackPanels[panelRack].el);
+  playPanelArrive(rackPanels[place].el);
 }
 
 function installPanel(model = 'patch6') {
@@ -10396,7 +10911,7 @@ function renderCustomers() {
     const fits = panel.jacks.some((_, jack) => fitsJack(offer, jack));
     const picked = offer.id === customersView.selected;
     const [other] = getOtherPanels(offer);
-    const need = fits ? '' : ` · ${other ? `passt an Rack ${getPanelIndex(other) + 1}` : `braucht ${getNeedText(type)}`}`;
+    const need = fits ? '' : ` · ${other ? `passt an ${getRackName(getPanelIndex(other))}` : `braucht ${getNeedText(type)}`}`;
     return `<article class="cust-offer${picked ? ' is-picked' : ''}${fits ? '' : ' is-locked'}" style="--c: ${type.color}">
       ${customerIcon(type)}
       <span class="cust-info"><b>${offer.name}</b><span>${type.label}${need}</span>${type.quotes ? `<q>${type.quotes[offer.name]}</q>` : ''}</span>
@@ -10428,7 +10943,7 @@ function updateCustomersUi() {
     if (!visible && openDockWindow === 'customers') setDockWindow(null);
   }
   const open = rackPanels.map((_, i) => {
-    const panel = patch && patch.panels[i];
+    const panel = getPanelAt(i);
     return Boolean(panel) && patch.offers.some((offer) => panel.jacks.some((customer, jack) => !customer && fitsJack(offer, jack, panel)));
   });
   const waiting = open.some(Boolean);
@@ -10631,7 +11146,7 @@ function paintPortVlans() {
 // Im Spieltakt (über updateBase): Knopf, Punkt, Farben, offenes Fenster
 function updateVlans() {
   const unit = getMainUnit();
-  const visible = Boolean(unit && unit.vlans) && document.body.classList.contains('switch-view') && !isPanelView();
+  const visible = Boolean(unit && unit.vlans) && document.body.classList.contains('switch-view') && !isPanelView() && !isServerView();
   if (dockVlansEl.hidden === visible) {
     dockVlansEl.hidden = !visible;
     if (!visible && openDockWindow === 'vlans') setDockWindow(null);
@@ -10791,8 +11306,8 @@ function fitPatch() {
   patchWrapperEl.classList.toggle('is-small', scale < 0.8); // Schilder ohne Namen
 }
 
-function zoomToPanel(index = 0) {
-  if (!getPanel() || !isGarageOverview() || garageCam.busy || rackFx.busy || garageMove.running) return false;
+function zoomToPanel(index = getPanel() ? getPatch().panels[0].place : 0) {
+  if (placing || !getPanelAt(index) || !isGarageOverview() || garageCam.busy || rackFx.busy || garageMove.running) return false;
   if (rackFocus.index !== null && rackFocus.index !== index) { // Nachbar-Rack am Bildrand: erst hinüber
     requestRackFocus(index);
     return false;
@@ -10804,6 +11319,7 @@ function zoomToPanel(index = 0) {
   if (!motion) {
     resetGaragePan();
     showSwitchView('panel');
+    openViewWindow('panel');
     garageCam.busy = false;
     startCables();
     return true;
@@ -10832,7 +11348,7 @@ function getPatchHint(panel) {
   if (offer) {
     const free = panel.plugs.some((plug, jack) => !plug && fitsJack(offer, jack));
     const [other] = free ? [] : getOtherPanels(offer);
-    if (other) return `Für <b>${offer.name}</b> ist an <b>Rack ${getPanelIndex(other) + 1}</b> noch ein Anschluss frei. Wechsle oben das Rack.`;
+    if (other) return `Für <b>${offer.name}</b> ist an <b>${getRackName(getPanelIndex(other))}</b> noch ein Anschluss frei. Wechsle oben das Rack.`;
     if (!free) return `Für <b>${offer.name}</b> ist kein passender Anschluss frei. Zieh ein Kabel heraus, um Platz zu machen.`;
     if (loose) return `Steck das Kabel für <b>${offer.name}</b> in einen leuchtenden Anschluss.`;
     const need = `<b>${getCatText(offer)}</b>-Kabel${offer.cat < CABLE_PRODUCTS.length - 1 ? ' oder schneller' : ''}`;
@@ -10842,9 +11358,9 @@ function getPatchHint(panel) {
   const open = getPatch().offers.some((item) => panel.jacks.some((customer, jack) => !customer && fitsJack(item, jack)));
   if (open) return 'Nimm rechts unter <b>Anfragen</b> einen Kunden an.';
   const [other] = getPatch().offers.flatMap(getOtherPanels);
-  if (other) return `An <b>Rack ${getPanelIndex(other) + 1}</b> ist noch ein Anschluss für eine Anfrage frei.`;
+  if (other) return `An <b>${getRackName(getPanelIndex(other))}</b> ist noch ein Anschluss für eine Anfrage frei.`;
   if (!getBestRackPorts()) return NO_PORT_TEXT;
-  if (!panel.jacks.some((_, jack) => getRackUnitPorts(getJackUnit(jack, panel)))) return `An <b>Rack ${getPanelIndex(panel) + 1}</b> fehlen noch Ports. Zoom dort einen Switch heran und kauf welche.`;
+  if (!panel.jacks.some((_, jack) => isJackLive(jack, panel))) return `<b>${getRackTotal() > 1 ? getRackName(getPanelIndex(panel)) : 'Dein Rack'}</b> hat in HE 1 bis 4 noch keinen Port und keinen Server. Bau dort etwas ein oder um.`;
   return '';
 }
 
@@ -10890,7 +11406,7 @@ function pullFromTray(item) {
   if ((patch.stock[id] || 0) <= getLooseCount(id) || !measureCableStage()) return null;
   const rope = addRope(id, null);
   const slot = item.querySelector('.cable-pic').getBoundingClientRect();
-  rope.slot = { x: slot.left + slot.width / 2 - cableStage.origin.left, y: slot.top + slot.height / 2 - cableStage.origin.top };
+  rope.slot = { x: slot.left + slot.width / 2 - getCableOrigin().left, y: slot.top + slot.height / 2 - getCableOrigin().top };
   Object.assign(rope, rope.slot, { mx: rope.slot.x, my: rope.slot.y, ax: rope.slot.x, link: reduceMotion.matches ? 1 : 0, born: performance.now() });
   return rope;
 }
@@ -10933,6 +11449,7 @@ function startFlight(rope, jack, delay = 0) {
   const dist = Math.hypot(goal.x - rope.x, goal.y - rope.y);
   const ms = reduceMotion.matches ? 0 : Math.min(620, 300 + dist * 0.55);
   rope.flight = { jack, x: rope.x, y: rope.y, at: performance.now() + delay, ms, shake: delay };
+  wakeCables();
 }
 
 // Daneben losgelassen oder abgewiesen: zurück in die Leiste, dann zieht die Rolle
@@ -11022,11 +11539,13 @@ function turnCoils() {
 // Im Spieltakt, nur in der Patchpanel-Ansicht
 function updateCableTray() {
   if (!isPanelView()) {
-    if (cableStage.ropes.length) stopCables(); // z. B. nach einem Racky-Kauf im Shop
+    // z. B. nach einem Racky-Kauf im Shop; nicht während das Panel mit den Kabeln fliegt
+    if (cableStage.ropes.length && patchWrapperEl.parentNode.id !== 'cam-stage') stopCables();
     return;
   }
   updatePatchHint();
   renderTray();
+  checkCablesAsleep();
 }
 
 /* ----- Kabel: Aufbau ----- */
@@ -11051,6 +11570,7 @@ function addRope(cable, jack) {
   rope.fit = getPlugFit(rope);
   rope.plug.addEventListener('pointerdown', (event) => grabRope(rope, event));
   cableStage.ropes.push(rope);
+  wakeCables(); // neues Kabel bewegt sich
   return rope;
 }
 
@@ -11065,6 +11585,10 @@ function removeRope(rope) {
   cableStage.ropes = cableStage.ropes.filter((r) => r !== rope);
   rope.el.remove();
 }
+
+// Ecke der Kabel-Ebene auf dem Bildschirm: frisch gemessen, weil sie mit dem
+// Panel scrollt (die Schleife schläft im Ruhezustand)
+const getCableOrigin = () => cableLayerEl.getBoundingClientRect();
 
 // Maße der Ansicht; jedes Bild neu, damit ein ein- oder ausfahrendes Fenster mitgeht
 function measureCableStage() {
@@ -11244,7 +11768,29 @@ function runCables(now) {
     markCableTargets();
   }
   stage.last = now;
+  // Alles steckt und ist ausgeschwungen: schlafen. Weckt: Anfassen, Flüge, neue
+  // Kabel, Größenänderung, verschobenes Panel (wakeCables, checkCablesAsleep)
+  if (!stage.drag && stage.ropes.every((rope) => rope.still)) return;
   stage.raf = requestAnimationFrame(runCables);
+}
+
+// Schlafende Kabel-Schleife wieder anwerfen (nur in der Patchpanel-Ansicht)
+function wakeCables() {
+  const stage = cableStage;
+  if (stage.raf || !stage.ropes.length || !isPanelView() || patchWrapperEl.parentNode.id === 'cam-stage') return;
+  stage.last = performance.now();
+  stage.raf = requestAnimationFrame(runCables);
+}
+
+// Im Spieltakt, solange die Schleife schläft: Leuchten für eine gewählte Anfrage
+// nachziehen. Ob das Panel gewandert ist, muss hier niemand mehr messen: Die
+// Kabel sitzen in seinem Element und wandern von selbst mit. Nur ein neuer
+// Maßstab weckt sie (fitPatch im ResizeObserver). Das spart eine erzwungene
+// Layout-Berechnung in jedem Takt.
+function checkCablesAsleep() {
+  const stage = cableStage;
+  if (stage.raf || !stage.ropes.length || !stage.box || patchWrapperEl.parentNode.id === 'cam-stage') return;
+  markCableTargets();
 }
 
 // Eingesteckte Kabel aufbauen und die Bewegung starten (Ansicht ist da)
@@ -11263,6 +11809,14 @@ function startCables() {
   if (cableStage.raf) return;
   cableStage.last = performance.now();
   cableStage.raf = requestAnimationFrame(runCables);
+}
+
+// Kamerafahrt aus der Ansicht: Kabel bleiben stehen und fliegen mit dem Panel
+// (ihre Ebene sitzt in seinem Element), nur die Schleife hält an
+function freezeCables() {
+  if (cableStage.drag) endCableDrag(false);
+  cancelAnimationFrame(cableStage.raf);
+  cableStage.raf = 0;
 }
 
 // Ansicht verlassen: Kabel weg, lose liegen wieder im Inventar
@@ -11294,6 +11848,7 @@ function isTooSlow(rope) {
 
 // Zu langsam: Der Stecker springt zurück, Anschluss und LED blinken rot
 function rejectCable(rope, jack) {
+  playSound('error');
   const offer = getSelectedOffer();
   const cable = getCableProduct(rope.cable);
   showPatchNote(`<span class="patch-error"><b>${cable.cat}</b> (${cable.speed}) ist zu langsam. <b>${offer.name}</b> braucht ${offer.cat < CABLE_PRODUCTS.length - 1 ? 'mindestens ' : ''}<b>${getCatText(offer)}</b> (${CABLE_PRODUCTS[offer.cat].speed}).</span>`);
@@ -11341,12 +11896,14 @@ function markCableTargets() {
 function grabRope(rope, event) {
   if (event.button !== 0 || cableStage.drag || garageCam.busy) return;
   event.preventDefault();
-  const x = event.clientX - cableStage.origin.left;
-  const y = event.clientY - cableStage.origin.top;
+  const origin = getCableOrigin();
+  const x = event.clientX - origin.left;
+  const y = event.clientY - origin.top;
   rope.flight = null;
   rope.still = false;
   // Versatz merken: der Stecker springt beim Anfassen nicht zur Maus
   cableStage.drag = { rope, pointer: event.pointerId, dx: rope.x - x, dy: rope.y - y, x: rope.x, y: rope.y, startX: x, startY: y };
+  wakeCables();
   cableLayerEl.appendChild(rope.el); // nach vorn
   rope.el.classList.add('is-held');
   document.body.classList.add('cable-drag');
@@ -11358,8 +11915,9 @@ function grabRope(rope, event) {
 function moveCable(event) {
   const { drag } = cableStage;
   if (!drag || event.pointerId !== drag.pointer) return;
-  const x = event.clientX - cableStage.origin.left;
-  const y = event.clientY - cableStage.origin.top;
+  const origin = getCableOrigin();
+  const x = event.clientX - origin.left;
+  const y = event.clientY - origin.top;
   drag.x = x + drag.dx;
   drag.y = y + drag.dy;
   if (Math.hypot(x - drag.startX, y - drag.startY) > 6) drag.moved = true;
@@ -11434,6 +11992,7 @@ function plugRope(rope, jack) {
   if (!stock[rope.cable]) delete stock[rope.cable];
   panel.plugs[jack] = rope.cable;
   rope.jack = jack;
+  playSound('plug');
   if (rope.customer) {
     panel.jacks[jack] = rope.customer;
     customersView.linkedAt[rope.customer.id] = performance.now();
@@ -11453,6 +12012,7 @@ function plugRope(rope, jack) {
 function unplugRope(rope) {
   const panel = getPanel();
   if (!panel || rope.jack === null) return;
+  playSound('unplug');
   const { stock } = getPatch();
   rope.customer = panel.jacks[rope.jack];
   rope.from = rope.jack;
@@ -11532,6 +12092,18 @@ const RENOVATION_ITEMS = [
       floatGarageGain(garageCat.el, 'Miau!', 'is-cat');
     },
   },
+  {
+    // Helfer am Monitor (dieter.js): erst nach Byteros Anruf „wegen Personal“
+    id: 'dieter', name: 'Dieter', price: DIETER_PRICE, site: 'jungle', offered: isDieterOffered,
+    text: `Sitzt seit 1998 in der Halle, keiner weiß, wie er reingekommen ist. Setzt sich an deinen Monitor, behält den Überblick und sagt dir, wenn was klemmt (antippen). Dazu dauerhaft ${formatBonus(DIETER_BONUS)} Bits.`,
+    ownedText: `Sitzt am Monitor · ${formatBonus(DIETER_BONUS)} Bits`,
+    picture: DIETER_PICTURE,
+    onBuy: () => {
+      hallUi.stackKey = '';
+      updateHall();
+      floatGarageGain(garageEl.querySelector('.garage-frame'), 'Servus!', 'is-dieter');
+    },
+  },
 ];
 const renovationBodyEl = document.getElementById('renovation-body');
 const renovationWindowEl = document.getElementById('renovation-window');
@@ -11548,10 +12120,11 @@ function loadRenovationItems(saved) {
 
 function buyRenovation(id) {
   const item = RENOVATION_ITEMS.find((entry) => entry.id === id);
-  if (!item || !isChapter2() || !state.garage || state.garage.items[id] || (item.site && item.site !== getSite()) || (item.useless && item.useless())) return false;
+  if (!item || !isChapter2() || !state.garage || state.garage.items[id] || (item.site && !hasReachedSite(item.site)) || (item.offered && !item.offered()) || (item.useless && item.useless())) return false;
   syncRubies();
   if (state.rubies < item.price) return false;
   state.rubies -= item.price;
+  playSound('purchase');
   state.garage.items[id] = Date.now();
   saveGame();
   updateUI();
@@ -11563,7 +12136,7 @@ function buyRenovation(id) {
 function renderRenovation() {
   if (!isChapter2() || !state.garage) return;
   const rubies = Math.floor(state.rubies);
-  const key = `${getSite()}|${rubies}|${Object.keys(state.garage.items).join()}`;
+  const key = `${getSite()}|${rubies}|${Object.keys(state.garage.items).join()}|${isDieterOffered()}`;
   if (renovationView.key === key) return;
   renovationView.key = key;
   renovationBodyEl.innerHTML = `
@@ -11573,7 +12146,7 @@ function renderRenovation() {
       <h2 class="base-title">Renovierung</h2>
       <p class="base-text">Mach es dir gemütlich. Dein Guthaben: <b>${formatRubies(rubies)}</b></p>
     </header>
-    ${RENOVATION_ITEMS.filter((item) => !item.site || item.site === getSite()).map((item) => {
+    ${RENOVATION_ITEMS.filter((item) => (!item.site || hasReachedSite(item.site)) && (!item.offered || item.offered() || state.garage.items[item.id])).map((item) => {
     const owned = Boolean(state.garage.items[item.id]);
     const missing = item.price - rubies;
     const useless = item.useless ? item.useless() : '';
@@ -11637,7 +12210,7 @@ function getGreetingLines(now = Date.now()) {
   const free = getFreeRackSlotCount();
   const running = getEffectiveBitsPerSecond() > 0;
   const switches = `${count} ${count === 1 ? 'Switch' : 'Switches'} ${running ? (count === 1 ? 'läuft' : 'laufen') : 'im Rack'}`;
-  const lines = [['switches', `${switches}, ${isPowerKnownFull() ? 'mehr schafft die Steckdose nicht' : free ? `${free} HE ${free === 1 ? 'ist' : 'sind'} noch frei` : getRackTotal() > 2 ? 'alle drei Racks sind voll' : getRackTotal() > 1 ? 'beide Racks sind voll' : 'das Rack ist voll'}.`]];
+  const lines = [['switches', `${switches}${getServers().length ? `, dazu ${serversText(getServers().length)}` : ''}, ${isPowerKnownFull() ? 'mehr schafft die Steckdose nicht' : free ? `${free} HE ${free === 1 ? 'ist' : 'sind'} noch frei` : getRackTotal() > 2 ? 'alle drei Racks sind voll' : getRackTotal() > 1 ? 'beide Racks sind voll' : 'das Rack ist voll'}.`]];
   const customers = getOnlineCustomers().length;
   if (customers) lines.push(['customers', `${customers} ${customers === 1 ? 'Kunde surft' : 'Kunden surfen'} gerade über dein Rack.`]);
   if (running && getBoostMultiplier() > 1) lines.push(['boost', 'Ein Boost ist aktiv, das Rack läuft auf Hochtouren.']);
@@ -11787,6 +12360,7 @@ const ACHIEVEMENT_METRICS = {
   blackouts: { get: () => (state.garage ? Math.max(state.garage.blackouts || 0, state.garage.blackoutAt ? 1 : 0) : 0), format: (v) => String(v) },
 };
 const ACHIEVEMENT_ICONS = {
+  parrot: '<path d="M9 21c-1-3-.5-6 1.5-8.5"/><path d="M13.5 4.5c3 0 5 2 5 5 0 4-3 7.5-7 9.5-1-3-1.5-6 0-9 .7-1.6 1-3.5 2-5.5z"/><path d="M15.5 4.8c1.8-.3 3.4.4 4 1.7-1 .1-2 .5-2.6 1.2"/><circle cx="15.2" cy="7.6" r=".6" fill="currentColor"/>',
   woodlouse: '<path d="M4 15a8 6.5 0 0 1 16 0z"/><path d="M8 9.8 7.4 15M12 8.5V15M16 9.8l.6 5.2M6.5 15l-1 2.6M10 15l-.5 2.6M14 15l.5 2.6M17.5 15l1 2.6M20 13.5l2-2.5"/>',
   home: '<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5v-5h4v5"/>',
   clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><path d="M9 4.5V3.2h6v1.3M8.8 13l2.3 2.3 4.4-4.6"/>',
@@ -11886,7 +12460,7 @@ function checkAchievements() {
     if (state.achievements.unlocked[a.id]) return;
     // Story-Errungenschaft: mit dem Einzug am Standort (nach dem Umzugsfilm)
     if (a.story) {
-      if (!garageMove.running && (!a.site || a.site === getSite())) unlockAchievement(a.id);
+      if (!garageMove.running && (!a.site || hasReachedSite(a.site))) unlockAchievement(a.id);
       return;
     }
     if (a.goal && a.goal.metric === 'blackouts' && garageCam.busy) return; // noch dunkel
@@ -12000,6 +12574,7 @@ function openAchievementToast(a) {
   rewardEl.textContent = a.rewardText || getAchievementRewardText(a.reward);
   if (!rewardEl.textContent) rewardEl.remove();
   document.body.appendChild(el);
+  playSound(a.secret ? 'achievementSecret' : 'achievement');
 
   const calm = reduceMotion.matches;
   // Die Leiste unten ist zugleich die Uhr; sie hält an, solange die Maus darauf liegt
@@ -12214,6 +12789,8 @@ function initAchievements() {
     } else if (getRackSize() >= RACK6_PRODUCT.he && getRackSwitchCount() && getPanel().jacks.length < PANEL_MODELS.patch12.jacks) {
       upgradePanel('patch12');
       showAdminMessage('Patchpanel 12 eingebaut.');
+    } else if (isInCellar() && getRackSwitchCount() >= getPowerSlots()) {
+      showAdminMessage('Mehr als 6 Switches gehen nicht.', true);
     } else if (getRackSwitchCount() >= getPowerSlots()) {
       closeModal();
       playBlackout('racky1'); // beliebig oft ansehen
@@ -12263,6 +12840,40 @@ function initAchievements() {
         showAchievementToast(ACHIEVEMENTS.find((a) => a.site === 'cellar')); // nur das Banner, zum Ansehen
       },
     });
+  });
+  // Film vom Umzug in den Dschungel, ebenfalls ohne den Spielstand zu ändern
+  document.getElementById('admin-jungle-film').addEventListener('click', () => {
+    if (garageMove.running || garageCam.busy || rackFx.busy || switchSwapRunning) return;
+    if (!isChapter2() || !getRackSwitchCount()) {
+      showAdminMessage('Dafür braucht es ein Rack mit mindestens einem Racky.', true);
+      return;
+    }
+    closeModal();
+    setMenuOpen(false);
+    garageMove.running = true;
+    playJungleFilm({
+      onCovered() {},
+      done() {
+        garageMove.running = false;
+        showAchievementToast(ACHIEVEMENTS.find((a) => a.site === 'jungle')); // nur das Banner, zum Ansehen
+      },
+    });
+  });
+  // Nebenraum in der Halle (halle.js): Licht an und der nächste seltene Moment
+  document.getElementById('admin-side-room').addEventListener('click', () => {
+    if (getSite() !== 'jungle') {
+      showAdminMessage('Erst in die Halle (z. B. Szene „Dschungel: angekommen in der Halle“).', true);
+      return;
+    }
+    if (!isSideRoomLit() && state.baron) Object.assign(state.baron, { call: 5, phase: 'done', node: null, endAt: Date.now() });
+    closeModal();
+    setMenuOpen(false);
+    updateSideRoom();
+    // der Reihe nach: Abholer, Bytero, Fensterblick, Telefon
+    const order = ['pickup', 'boss', 'watch', 'phone'];
+    const name = order[(order.indexOf(sideRoomUi.last) + 1) % order.length];
+    if (name === 'pickup') setSideStack(SIDE_STACK_MAX);
+    setTimeout(() => playSideRoomMoment(name), 600);
   });
   document.getElementById('admin-ach-all').addEventListener('click', () => {
     if (!isChapter2()) {
@@ -14036,6 +14647,7 @@ function isMenuOpen() {
 }
 
 function setMenuOpen(open) {
+  playSound(open ? 'open' : 'close');
   document.body.classList.toggle('menu-open', open);
   menuToggleEl.setAttribute('aria-expanded', String(open));
   menuToggleEl.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
@@ -14062,6 +14674,7 @@ function openModal(modal) {
   if (openModalEl) closeModal();
 
   focusBeforeModal = document.activeElement;
+  playSound('open');
   openModalEl = modal;
   modal.inert = false;
   modal.classList.add('open');
@@ -14073,6 +14686,7 @@ function openModal(modal) {
 function closeModal() {
   if (!openModalEl) return;
 
+  playSound('close');
   openModalEl.classList.remove('open');
   openModalEl.inert = true;
   if (openModalEl === accountModalEl) hideResetConfirm();
@@ -14205,7 +14819,7 @@ function deleteSaveGame() {
   // startet eingefahren und fährt aus, sobald der erste Port bezahlbar ist)
   setDockWindow(null);
   applyDockState();
-  offerConfirmEl.hidden = true;
+  disarmOffer();
   bitsFx.bestTier = 0; // neues Spiel: Größenordnungen dürfen wieder gefeiert werden
   bitsFx.gain = 0;
   updateUI();
@@ -14507,11 +15121,12 @@ function initMenuAndModals() {
       // großes Fenster der Knopfleiste (Aufträge / Shop) schließen
       const name = openDockWindow;
       closeDockWindow();
-      dockButtons[name].focus({ preventScroll: true });
+      if (dockButtons[name]) dockButtons[name].focus({ preventScroll: true }); // Schulungen haben keinen Knopf
     }
   });
 
   initDisplaySettings();
+  initSoundSettings(); // ton.js
 
   // Spielstand löschen mit Sicherheitsabfrage
   resetBtnEl.addEventListener('click', showResetConfirm);
@@ -14554,6 +15169,7 @@ function gameTick() {
     noteBitsGain(produced - baseRate * secondsPassed * active);
     state.stats.playTime += secondsPassed;
     updateCustomers(secondsPassed, now); // Kunden am Patchpanel: Rubys und Downloads
+    checkBlueMilestones(); // Blue Rubys für erreichte Meilensteine (blueruby.js)
   }
 
   // Abgelaufene Boosts einzeln entfernen, Countdowns der übrigen aktualisieren
@@ -14562,6 +15178,8 @@ function gameTick() {
   updateOrders(now); // Auftragsbrett: Fortschritt, Countdowns, Nachschub
   updateGarageLife(); // Datenfluss, Monitor, Himmel und Katze in der Garage
   updateRenovation();
+  updateBaron(now); // Telefon: Don Bytero (baron.js)
+  updateHall();
   if (isInCellar()) updateCellarHeat();
   updateCustomersUi();
   updateCableTray();
@@ -14575,6 +15193,20 @@ function gameTick() {
   updateWheelButton(now); // Energy Wheel: Countdown am Spin-Button (nur wenn offen)
   updateAdminPanel();  // Bestand im Admin-Panel (nur wenn offen)
   updateNewContent(); // "!"-Hinweise auf neue Inhalte
+  updateAnimPause(); // Leistung: Animationen in unsichtbaren Bereichen anhalten
+}
+
+// Leistung: Bereiche, die nur ausgeblendet werden (durchsichtig oder unsichtbar,
+// aber noch da), halten ihre Animationen an (.anim-paused, leistung.css).
+// Geschlossene Pop-ups (.modal) und Teile des Hallenbilds regelt das CSS allein.
+const ANIM_PAUSE_EL = ['upgrades-window', 'level-roadmap', 'shelf-panel', 'side-menu']
+  .map((id) => document.getElementById(id)).filter(Boolean);
+function updateAnimPause() {
+  if (typeof Element.prototype.checkVisibility !== 'function') return;
+  ANIM_PAUSE_EL.forEach((el) => {
+    const hidden = !el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    if (el.classList.contains('anim-paused') !== hidden) el.classList.toggle('anim-paused', hidden);
+  });
 }
 
 /* ---------- Klick-Tempo (gemeinsame Grundlage beider Effekte) ---------- */
@@ -14782,7 +15414,7 @@ function spawnMatrixDrops(cps, clicks = 1) {
   // Farben der aktuellen Farbwelt (folgt dem Hintergrund, siehe applySwitchTheme)
   const inBase = document.body.dataset.switchModel === 'garage';
   const theme = (SWITCH_MODELS[inBase ? 'racky1' : document.body.dataset.switchModel] || {}).theme || {};
-  const colors = inBase && getShownSite() === 'cellar' ? CELLAR_MATRIX_COLORS : theme.matrixColors || MATRIX_COLORS;
+  const colors = inBase && getShownSite() !== 'garage' ? CELLAR_MATRIX_COLORS : theme.matrixColors || MATRIX_COLORS;
   const alphaFactor = theme.matrixAlpha || 1;
 
   for (let i = 0; i < count; i++) {
@@ -14923,6 +15555,7 @@ const SLOT_SYMBOLS = {
 
 const slot = {
   spinning: false,
+  forceJackpot: false, // Admin Panel: nächster Spin ist ein Jackpot
   token: 0,       // Nummer des laufenden Spins (alte Animationen erkennen)
   reels: [],      // je Walze: { window, strip, animation }
   hits: 0,
@@ -15012,6 +15645,7 @@ function skipCatCooldown() {
 // sonst nur ein kurzes "noch nicht"-Wackeln des Fachs
 function onCatClick() {
   if (isCatReady()) {
+    playSound('catMeow');
     closeShelf();
     openSlot();
   } else {
@@ -15077,6 +15711,7 @@ function openSlot() {
   if (slot.spinning) return;
   resetSlotView();
   openModal(slotModalEl);
+  onCatSlotOpen(); // Katzenmusik (ton.js)
   slotSpinEl.focus({ preventScroll: true });
 }
 
@@ -15165,7 +15800,8 @@ function spinSlot() {
   // Zuerst (unsichtbar, vor jeder Animation) die allgemeine Jackpot-Chance:
   // 10 % pro Spin -> alle fünf Walzen zeigen eine Pfote. Sonst normaler Spin
   // mit 50/50 je Walze (dabei kann es wie bisher auch zufällig 5/5 geben).
-  const forcedJackpot = Math.random() < SLOT_JACKPOT_CHANCE;
+  const forcedJackpot = slot.forceJackpot || Math.random() < SLOT_JACKPOT_CHANCE; // forceJackpot: Admin Panel
+  slot.forceJackpot = false;
   const rolled = [];
   for (let i = 0; i < SLOT_REELS; i++) {
     rolled.push(forcedJackpot || Math.random() < SLOT_WIN_CHANCE ? 'paw' : 'stone');
@@ -15266,6 +15902,7 @@ function onReelStop(index, token) {
     }
   }
 
+  onCatReelStop(hit, slot.hits, slot.results.every((r) => r === 'paw')); // Ton (ton.js)
   if (index === SLOT_REELS - 1) finishSpin();
 }
 
@@ -16595,6 +17232,24 @@ function buildAdminGadgets() {
       updateAdminCooldowns(true);
     });
     cooldownRow.append(cooldownText, skipButton);
+    // WinkeKatze: nächster Spin garantiert 777-Jackpot (nur Admin, wird nicht gespeichert)
+    if (gadget.id === 'luckyCat') {
+      const jackpotButton = document.createElement('button');
+      jackpotButton.type = 'button';
+      jackpotButton.className = 'btn btn-ghost admin-skip';
+      jackpotButton.textContent = 'Jackpot garantiert';
+      jackpotButton.addEventListener('click', () => {
+        if (!hasGadget('luckyCat')) {
+          showAdminMessage('Erst die WinkeKatze einschalten.');
+          return;
+        }
+        slot.forceJackpot = true;
+        skipCatCooldown();
+        showAdminMessage('Der nächste Spin der WinkeKatze ist ein 777-Jackpot – sofort bereit.');
+        updateAdminCooldowns(true);
+      });
+      cooldownRow.append(jackpotButton);
+    }
 
     item.append(label, cooldownRow);
     adminGadgetsEl.appendChild(item);
@@ -16682,7 +17337,9 @@ function initAdminPanel() {
  *   vlan    alle Ports in diesem VLAN (Nummer, nur Racky V2); offer: Kundenart der Anfragen
  *   rubies  Guthaben
  *   site    'cellar': schon in den Keller umgezogen; items: schon Gekauftes aus der Renovierung
- *   open    danach geöffnet: Produkt im Shop, 'base', 'panel' oder 'vlans' */
+ *   blue    Blue Rubys (erreichte Meilensteine gelten als belohnt)
+ *   open    danach geöffnet: Produkt im Shop, 'base', 'panel', 'vlans', 'serverView'
+ *           oder 'luck' (der nächste Klick am Switch findet einen Blue Ruby) */
 const SCENE_BACKUP_KEY = 'bitclicker-save-backup';
 const SCENE_START_KEY = 'bitclicker-scene';
 const ADMIN_SCENES = [
@@ -16703,22 +17360,33 @@ const ADMIN_SCENES = [
   { label: 'Keller: vor dem Racky V2', he: 6, rackys: 6, panel: 'patch12', fans: 12, rubies: 300000, open: 'racky2', blackout: true, site: 'cellar' },
   { label: 'Keller: VLANs einteilen', he: 6, rackys: 6, rackModel: 'racky2', panel: 'patch12', fans: 12, rubies: 300000, open: 'vlans', blackout: true, site: 'cellar' },
   { label: 'Keller: Großkunden', he: 6, rackys: 6, rackModel: 'racky2', vlan: 2, offer: 'corp', panel: 'patch12', fans: 6, rubies: 300000, open: 'panel', blackout: true, site: 'cellar' },
-  { label: 'Keller: vor Rack 2', he: 6, rackys: 6, rackModel: 'racky2', panel: 'patch12', fans: 12, rubies: 900000, open: 'rackB', blackout: true, site: 'cellar' },
-  { label: 'Keller: Rack 2 bestücken', he: 12, rackys: 9, rackModel: 'racky2', panel: 'patch12', fans: 12, rubies: 900000, open: 'racky2', blackout: true, site: 'cellar' },
-  { label: 'Keller: vor dem Patchpanel für Rack 2', he: 12, rackys: 10, rackModel: 'racky2', vlan: 2, panel: 'patch12', fans: 12, rubies: 900000, open: 'patchB', blackout: true, site: 'cellar' },
-  { label: 'Keller: Kunden an beiden Racks', he: 12, rackys: 12, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 17, rubies: 900000, open: 'panel2', blackout: true, site: 'cellar' },
-  { label: 'Keller: vor Rack 3', he: 12, rackys: 12, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 2000000, open: 'rackC', blackout: true, site: 'cellar' },
-  { label: 'Keller: Rack 3 bestücken', he: 18, rackys: 15, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 2000000, open: 'base', blackout: true, site: 'cellar' },
-  { label: 'Keller: es wird heiß (Ventilator kaufen)', he: 18, rackys: 16, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 3, fans: 30, rubies: 600000, open: 'renovation', blackout: true, site: 'cellar' },
-  { label: 'Keller: Klimaanlage kaufen', he: 18, rackys: 18, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 3, fans: 33, rubies: 900000, items: ['fan'], open: 'renovation', blackout: true, site: 'cellar' },
-  { label: 'Keller: alle drei Racks voll', he: 18, rackys: 18, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 3, fans: 33, rubies: 2000000, open: 'panel3', blackout: true, site: 'cellar' },
+  { label: 'Keller: vor dem zweiten Rack', he: 6, rackys: 6, rackModel: 'racky2', panel: 'patch12', fans: 12, rubies: 900000, open: 'rack6', blackout: true, site: 'cellar' },
+  { label: 'Keller: vor dem ersten Server', he: 12, rackys: 6, rackModel: 'racky2', panel: 'patch12', fans: 12, rubies: 900000, open: 'server', blackout: true, site: 'cellar' },
+  { label: 'Keller: vor dem zweiten Patchpanel', he: 12, rackys: 6, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', fans: 12, rubies: 900000, open: 'patch12', blackout: true, site: 'cellar' },
+  { label: 'Keller: Server ausbauen und umbauen', he: 12, rackys: 6, servers: 1, bits: 5e17, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 17, rubies: 900000, open: 'base', blackout: true, site: 'cellar' },
+  { label: 'Keller: 2 Server an Racky V1', he: 12, rackys: 6, servers: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 900000, open: 'base', blackout: true, site: 'cellar' },
+  { label: 'Keller: es wird heiß (Ventilator kaufen)', he: 12, rackys: 6, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 600000, open: 'renovation', blackout: true, site: 'cellar' },
+  { label: 'Keller: Klimaanlage kaufen', he: 12, rackys: 6, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 900000, items: ['fan'], open: 'renovation', blackout: true, site: 'cellar' },
+  { label: 'Keller: Don Bytero ruft an (Rack 2 steht)', he: 12, rackys: 6, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 900000, items: ['fan', 'ac'], open: 'phone', blackout: true, site: 'cellar' },
+  { label: 'Keller: voll, Bytero ruft zum zweiten Mal an', he: 12, rackys: 6, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 900000, items: ['fan', 'ac'], baron: 'called', open: 'phone', blackout: true, site: 'cellar' },
+  { label: 'Keller: Deal mit Bytero (Anzahlung)', he: 12, rackys: 6, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 900000, items: ['fan', 'ac'], baron: 'offer', open: 'jungle', blackout: true, site: 'cellar' },
+  { label: 'Keller: Hubschrauber wartet (Einsteigen)', he: 12, rackys: 6, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 300000, items: ['fan', 'ac'], baron: 'ready', open: 'base', blackout: true, site: 'cellar' },
+  { label: 'Dschungel: angekommen in der Halle', he: 12, rackys: 6, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 300000, items: ['fan', 'ac'], baron: 'ready', open: 'view', blackout: true, site: 'jungle' },
+  { label: 'Dschungel: zwei Hochracks, dritter Platz frei', he: 36, places: [0, 1, 4, 5], rackys: 6, more: 4, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 6000000, items: ['fan', 'ac', 'cat'], baron: 'crew', open: 'view', blackout: true, site: 'jungle' },
+  { label: 'Halle: Lüftereinschub, staubig (wegwischen)', he: 36, places: [0, 1, 4, 5], rackys: 6, more: 4, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, devices: [{ type: 'fan', at: 28, dust: 0.85 }], rubies: 6000000, items: ['fan', 'ac', 'cat'], baron: 'crew', open: 'view', blackout: true, site: 'jungle' },
+  { label: 'Halle: NAS mit kaputter Platte (tauschen)', he: 36, places: [0, 1, 4, 5], rackys: 6, more: 4, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, devices: [{ type: 'fan', at: 28, dust: 0.3 }, { type: 'nas', at: 30, bad: 2 }], rubies: 6000000, items: ['fan', 'ac', 'cat'], baron: 'crew', open: 'view', blackout: true, site: 'jungle' },
+  { label: 'Halle: USV mit leerem Akku (tauschen)', he: 36, places: [0, 1, 4, 5], rackys: 6, more: 4, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, oc: 10, devices: [{ type: 'ups', at: 32, dead: true }], rubies: 6000000, items: ['fan', 'ac', 'cat'], baron: 'crew', open: 'view', blackout: true, site: 'jungle' },
+  { label: 'Halle: vor dem Racky V3', he: 36, places: [0, 1, 4, 5], rackys: 6, more: 4, servers: 2, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 6000000, items: ['fan', 'ac', 'cat'], baron: 'crew', open: 'racky3', blackout: true, site: 'jungle' },
+  { label: 'Keller: beide Racks voll', he: 12, rackys: 6, servers: 2, serverLevel: 15, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 24, rubies: 2000000, open: 'panel2', blackout: true, site: 'cellar' },
+  { label: 'Keller: Serveransicht (Durchbruch bereit)', he: 12, rackys: 6, servers: 2, serverLevel: 4, bits: 5e17, blue: 6, rackModel: 'racky2', vlan: 2, panel: 'patch12', panels: 2, fans: 17, rubies: 900000, open: 'serverView', blackout: true, site: 'cellar' },
+  { label: 'Garage: Glücksklick beim nächsten Klick', he: 3, rackys: 1, panel: 'patch6', rubies: 10000, open: 'luck' },
   { label: 'Keller: nur noch Racky V2', he: 6, rackys: 6, rackModel: 'racky2', panel: 'patch12', fans: 12, rubies: 300000, open: 'base', blackout: true, site: 'cellar' },
 ];
 
 const hasSceneBackup = () => localStorage.getItem(SCENE_BACKUP_KEY) !== null;
 
 // Switch der Szene im Spielstand: alle Ports, dazu mittlere Upgrades
-function setSceneSwitch(modelId) {
+function setSceneSwitch(modelId, oc = 0) {
   state.switchModel = modelId;
   UPGRADES.forEach((upgrade) => {
     state.owned[upgrade.id] = 0;
@@ -16729,28 +17397,52 @@ function setSceneSwitch(modelId) {
   state.owned.portSpeed = 20;
   state.owned.port = 20;
   state.owned.sfp = SWITCH_MODELS[modelId].sfpSlots || 0;
+  if (oc) Object.assign(state.owned, { cpu: oc, cooling: oc, firmware: Math.ceil(oc / 2) }); // Übertaktung (z. B. für die USV-Szene)
   state.rubyCredited = getSwitchRubyValue(); // nichts nachträglich gutschreiben
   state.switchEarnedBase = state.stats.totalEarned;
 }
 
-function buildSceneRack({ he, rackys = 0, rackModel = 'racky1', vlan = 0, offer = null, panel, panels = 1, fans = 0 }) {
+function buildSceneRack({ oc = 0, he, places = null, rackys = 0, more = 0, servers = 0, serverLevel = 0, rackModel = 'racky1', vlan = 0, offer = null, panel, panels = 1, fans = 0, devices = [] }) {
   state.rack = createRackState(he);
+  if (places) { // Stellplätze mit Lücke (Halle: Hochrack = unten + oben, racks.js HALL_COLUMNS)
+    state.rack.places = places;
+    state.rack.units = Array((Math.max(...places) + 1) * RACK_HE).fill(null);
+  }
+  for (let i = 0; i < servers; i++) { // links und rechts neben den Switches
+    state.rack.servers.push({ at: RACK_HE + i * SERVER_HE, tier: i, lv: SERVER_LEVELS, cpu: serverLevel, ram: serverLevel, ssd: serverLevel });
+  }
+  // neue Hardware (geraete.js): dust 0 = sauber, 1 = Filter ganz zu
+  state.rack.devices = devices.map(({ type, at, dust = 0, bad = -1, dead = false }) => {
+    const device = createDevice(type, at);
+    if (type === 'fan') device.cleanAt = Date.now() - dust * FAN_DUST_MS;
+    if (type === 'ups' && dead) { // USV (usv.js): Akku leer, zwei neue im Fach
+      device.battery.born = Date.now() - device.battery.life;
+      state.rack.batteries = 2;
+    }
+    if (type === 'nas' && bad >= 0) {
+      device.disks[bad].dead = true;
+      state.rack.disks = { blue: 2, ssd: 1 }; // ein paar Platten im Fach zum Ausprobieren
+    }
+    return device;
+  });
   state.rack.startGiven = rackys > 0;
-  for (let i = 0; i < rackys; i++) {
+  // more: weitere Switches in der oberen Hälfte des ersten Hochracks (Halle, Platz 4)
+  const slots = [...Array(rackys).keys(), ...Array.from({ length: more }, (_, k) => 4 * RACK_HE + k)];
+  slots.forEach((i, n) => {
     state.rack.units[i] = createRackUnit(rackModel);
     if (vlan) state.rack.units[i].vlans.fill(vlan);
-    state.rack.units[i].boughtAt += i; // Reihenfolge der Preisstufen
+    state.rack.units[i].boughtAt += n; // Reihenfolge der Preisstufen
     state.rack.main = i;
-    setSceneSwitch(rackModel);
+    setSceneSwitch(rackModel, oc);
     saveMainIntoUnit();
-  }
+  });
   if (rackys) {
     state.rack.main = 0;
     state.owned = { ...state.rack.units[0].owned };
   }
   if (!panel) return;
   const patch = createPatchState(panel);
-  while (patch.panels.length < panels) patch.panels.push(createPanel(panel));
+  while (patch.panels.length < panels) patch.panels.push(createPanel(panel, patch.panels.length));
   state.rack.patch = patch;
   const now = Date.now();
   const first = patch.panels[0].jacks.length;
@@ -16790,17 +17482,20 @@ function jumpToScene(scene) {
         startChapter2();
         state.garage.site = scene.site || 'garage';
         state.garage.cellarAt = scene.site ? Date.now() : 0;
+        state.garage.jungleAt = scene.site === 'jungle' ? Date.now() : 0;
         delete state.achievements.unlocked.cellarWoodlouse;
-        ACHIEVEMENTS.filter((a) => a.story && (!a.site || a.site === scene.site)).forEach((a) => { state.achievements.unlocked[a.id] = state.achievements.unlocked[a.id] || Date.now(); });
+        delete state.achievements.unlocked.noQuestions;
+        ACHIEVEMENTS.filter((a) => a.story && (!a.site || SITE_ORDER.indexOf(a.site) <= SITE_ORDER.indexOf(scene.site || 'garage'))).forEach((a) => { state.achievements.unlocked[a.id] = state.achievements.unlocked[a.id] || Date.now(); });
         state.garage.blackoutAt = scene.blackout ? Date.now() : 0;
         state.garage.blackouts = scene.blackout ? 1 : 0;
-        ['fan', 'ac'].forEach((id) => { delete state.garage.items[id]; }); // nichts aus der vorigen Szene
+        ['fan', 'ac', 'dieter'].forEach((id) => { delete state.garage.items[id]; }); // nichts aus der vorigen Szene
         (scene.items || []).forEach((id) => { state.garage.items[id] = Date.now(); });
         delete state.achievements.unlocked.unteachable;
         delete state.achievements.unlocked.proAtWork; // Banner soll wieder kommen
         if (scene.blackout) state.achievements.unlocked.proAtWork = Date.now();
         state.rack = null;
-        state.bits = scene.rackys ? 5e9 : 0;
+        state.baron = scene.baron ? createSceneBaron(scene.baron) : null; // sonst klingelt es neu, sobald Rack 3 steht
+        state.bits = scene.bits || (scene.rackys ? 5e9 : 0);
         if (!scene.rackys) { // Garage ohne Switch
           state.switchModel = 'v3';
           UPGRADES.forEach((upgrade) => { state.owned[upgrade.id] = 0; });
@@ -16808,6 +17503,11 @@ function jumpToScene(scene) {
         }
         if (scene.he) buildSceneRack(scene);
       }
+      // Blue Rubys: Menge der Szene, erreichte Meilensteine gelten als schon belohnt
+      state.blueRubies = scene.blue || 0;
+      state.blue = createBlueState();
+      state.blue.found = state.blueRubies > 0; // Zeile in der Währungsleiste bleibt nach dem Ausgeben
+      if (!scene.intro && !scene.model) markBlueMilestonesDone();
       saveGame();
       sessionStorage.setItem(SCENE_START_KEY, scene.open);
     }
@@ -16839,7 +17539,18 @@ function startScene() {
   }
   setTimeout(() => {
     if (open === 'panel') zoomToPanel();
+    else if (open === 'serverView') zoomToServer(getSortedServers()[0].at);
+    else if (open === 'luck') { // nächster Klick am Switch findet einen Blue Ruby
+      state.blue.luckClicks = BLUE_LUCK.pity;
+      state.blue.luckAt = 0;
+      zoomToUnit(state.rack.main);
+    }
     else if (open === 'renovation') setDockWindow('renovation');
+    else if (open === 'phone') {
+      updateBaron();
+      setDockWindow('phone');
+    }
+    else if (open === 'jungle') openJungleDeal();
     else if (open === 'panel2') zoomToPanel(1);
     else if (open === 'panel3') zoomToPanel(2);
     else if (open === 'vlans') {
@@ -16848,6 +17559,7 @@ function startScene() {
       setDockWindow('vlans');
     }
     else if (open === 'base') setDockWindow('base');
+    else if (open === 'view') setDockWindow(null); // nur die Szene ansehen
     else {
       shopStartProduct = true; // bis der Shop fertig geladen hat
       setDockWindow('shop');
@@ -17254,6 +17966,7 @@ function showTutorialBox(entry) {
     box.classList.remove('is-in');
     void box.offsetWidth;
     box.classList.add('is-in');
+    playSound('tutorial');
   }
   if (!tutorial.frame) tutorial.frame = requestAnimationFrame(positionTutorialBox);
 }
@@ -17358,7 +18071,12 @@ function initTutorial() {
 }
 
 function init() {
+  // Zeitpunkt des letzten Speicherns lesen, bevor init neu speichert (Startbildschirm)
+  let startupSavedAt = 0;
+  try { startupSavedAt = (JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') || {}).savedAt || 0; } catch (error) { /* egal */ }
   loadGame();
+  if (upsRefundDue) { state.rubies += upsRefundDue; upsRefundDue = 0; saveGame(); } // verlorene USV (usv.js)
+  if (isChapter2()) garageCam.view = 'rack'; // immer in der Gesamtansicht des Standorts starten, nicht am Switch
   buildPorts();
   buildSfpSlots();
   applySwitchModel();              // V1 oder V2: Gehäuse, Name, Anzahl Steckplätze
@@ -17399,9 +18117,21 @@ function init() {
   initTutorial();                  // Tutorialboxen (Erststart + Hinweise im Spielverlauf)
   initLevelRoadmap();              // Level im Header: Roadmap beim Darüberfahren
 
-  // Neuer Spielstand: Geschenk-Startanimation abspielen
-  if (!state.introDone) {
-    startIntro();
+  // Startbildschirm (startbild.js) bei jedem echten Laden; nach einem Sprung
+  // im Admin Panel direkt ins Spiel. Neuer Spielstand: danach das Geschenk.
+  if (sessionStorage.getItem(SCENE_START_KEY)) {
+    if (!state.introDone) startIntro();
+  } else {
+    openStartup({
+      hasGame: state.introDone,
+      site: getSiteInfo().title,
+      rate: formatRate(getEffectiveBitsPerSecond()),
+      savedAt: startupSavedAt,
+    }, {
+      onContinue() {},
+      onFirstStart: startIntro,
+      onNewGame: deleteSaveGame,
+    });
   }
   startScene(); // nach einem Sprung im Admin Panel
 

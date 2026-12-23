@@ -1,0 +1,199 @@
+/* =========================================================
+   Bearbeitungsmodus (bearbeiten.js)
+   Knopf unten rechts in der Raumansicht, Hinweisleiste oben, Menü am Teil,
+   Hinweis beim Darüberfahren und "Rückgängig" unten. Alles Glas (.ui-glass)
+   mit den Farben der Farbwelt.
+   ========================================================= */
+.edit-toggle {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px 8px 11px;
+  border: 1px solid var(--ui-edge, var(--border));
+  border-radius: 12px;
+  background: var(--lg-sheen), var(--ui-surface);
+  box-shadow: var(--lg-edge), 0 8px 22px rgba(0, 0, 0, 0.35);
+  color: var(--ui-text);
+  font: 700 0.82rem var(--sans);
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.edit-toggle[hidden] { display: none; }
+.edit-toggle svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--ui-accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.edit-toggle:hover { border-color: var(--ui-edge-strong); box-shadow: var(--lg-edge), 0 0 18px var(--ui-glow); }
+.edit-toggle:hover svg { transform: rotate(-18deg); }
+.edit-toggle:active { transform: scale(0.96); }
+.edit-toggle:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.edit-toggle[aria-pressed="true"] {
+  border-color: var(--ui-accent);
+  background: var(--lg-sheen), var(--ui-accent-dim), var(--ui-surface);
+  box-shadow: var(--lg-edge), 0 0 22px var(--ui-glow);
+}
+body.cam-out .edit-toggle { opacity: 0; }
+
+/* Hinweisleiste oben in der Mitte (wie die Platz-Leiste beim Umbauen) */
+.edit-bar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  z-index: 9;
+  translate: -50% 0;
+  padding: 8px 16px;
+  border: 1px solid var(--ui-edge-strong, var(--border));
+  border-radius: 12px;
+  background: var(--lg-sheen), var(--ui-surface);
+  box-shadow: var(--lg-edge), 0 8px 22px rgba(0, 0, 0, 0.35);
+  color: var(--ui-text);
+  font-size: 0.84rem;
+  white-space: nowrap;
+  animation: edit-drop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.edit-bar[hidden] { display: none; }
+.edit-bar b { color: var(--ui-accent); }
+
+/* Raum abgedunkelt, Teile leuchten beim Darüberfahren */
+.garage-art { transition: filter 0.35s ease; }
+.garage.is-editing .garage-art { filter: brightness(0.55) saturate(0.75); }
+.garage.is-editing :is(.rack-unit, .rack-server, .rack-panel) {
+  cursor: pointer;
+  outline: 1px dashed color-mix(in srgb, var(--ui-accent) 45%, transparent);
+  outline-offset: -1px;
+  transition: outline-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.garage.is-editing :is(.rack-unit, .rack-server, .rack-panel):hover,
+.garage.is-editing :is(.rack-unit, .rack-server, .rack-panel).is-edit-picked {
+  outline: 2px solid var(--ui-accent);
+  box-shadow: 0 0 16px var(--ui-glow);
+  filter: brightness(1.15);
+}
+/* Im Bearbeitungsmodus wird nichts ausgewählt: Hinweis "Auswählen" aus */
+.garage.is-editing .rack-unit-hint { display: none; }
+.garage.is-editing .rack.is-edit-picked { outline: 2px solid var(--ui-accent); outline-offset: 4px; border-radius: 6px; }
+
+/* Hinweis beim Darüberfahren: über dem Teil */
+.edit-tip {
+  position: absolute;
+  z-index: 10;
+  translate: -50% calc(-100% - 8px);
+  padding: 5px 10px;
+  border: 1px solid var(--ui-edge, var(--border));
+  border-radius: 8px;
+  background: var(--ui-bar);
+  color: var(--ui-text);
+  font-size: 0.74rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.edit-tip[hidden] { display: none; }
+.edit-tip b { color: var(--ui-accent); }
+
+/* Menü am Teil */
+.edit-menu {
+  position: absolute;
+  z-index: 11;
+  display: grid;
+  gap: 8px;
+  width: 270px;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-edge-strong, var(--border));
+  border-radius: 14px;
+  background: var(--lg-sheen), var(--ui-surface);
+  box-shadow: var(--lg-edge), 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 24px var(--ui-glow-soft);
+  color: var(--ui-text);
+  font-size: 0.8rem;
+  animation: edit-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.edit-menu[hidden] { display: none; }
+.edit-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.edit-menu-head b { font-size: 0.95rem; }
+.edit-wear {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.edit-wear.is-new { background: rgba(74, 222, 128, 0.16); color: #4ade80; }
+.edit-wear.is-used { background: rgba(250, 204, 21, 0.16); color: #facc15; }
+.edit-wear.is-worn { background: rgba(251, 146, 60, 0.16); color: #fb923c; }
+.edit-menu p { margin: 0; color: var(--ui-muted); line-height: 1.4; }
+.edit-menu .edit-menu-why { color: #fbbf24; }
+.edit-menu-price { display: grid; gap: 3px; margin: 0; }
+.edit-menu-price > div { display: flex; justify-content: space-between; gap: 10px; }
+.edit-menu-price dt { color: var(--ui-muted); }
+.edit-menu-price dd { margin: 0; font-family: var(--mono); font-weight: 600; white-space: nowrap; }
+.edit-menu-price .is-total { padding-top: 4px; border-top: 1px solid var(--ui-edge, var(--border)); }
+.edit-menu-price .is-total dt { color: var(--ui-text); font-weight: 700; }
+.edit-menu-price .is-total dd { color: #f472b6; }
+.edit-menu-actions { display: flex; gap: 8px; }
+.edit-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid var(--ui-edge, var(--border));
+  border-radius: 9px;
+  background: var(--ui-tile);
+  color: var(--ui-text);
+  font: 700 0.78rem var(--sans);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.edit-btn:hover:not(:disabled) { background: var(--ui-tile-hover); border-color: var(--ui-edge-strong); }
+.edit-btn:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.edit-btn.is-sell { border-color: rgba(244, 114, 182, 0.5); color: #f9a8d4; }
+.edit-btn.is-sell:hover:not(:disabled) { background: rgba(244, 114, 182, 0.16); border-color: #f472b6; }
+.edit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* "Rückgängig" unten in der Mitte */
+.edit-undo {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  translate: -50% 0;
+  padding: 7px 7px 7px 14px;
+  border: 1px solid var(--ui-edge-strong, var(--border));
+  border-radius: 12px;
+  background: var(--lg-sheen), var(--ui-surface);
+  box-shadow: var(--lg-edge), 0 10px 26px rgba(0, 0, 0, 0.45);
+  color: var(--ui-text);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  animation: edit-rise 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.edit-undo[hidden] { display: none; }
+.edit-undo span b { margin-right: 4px; }
+.edit-undo button {
+  padding: 5px 12px;
+  border: 1px solid var(--ui-edge-strong, var(--border));
+  border-radius: 8px;
+  background: var(--ui-accent-dim);
+  color: var(--ui-text);
+  font: 700 0.78rem var(--sans);
+  cursor: pointer;
+}
+.edit-undo button:hover { background: var(--ui-tile-hover); }
+
+@keyframes edit-pop { from { opacity: 0; transform: scale(0.94); } }
+@keyframes edit-drop { from { opacity: 0; translate: -50% -8px; } }
+@keyframes edit-rise { from { opacity: 0; translate: -50% 8px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .edit-menu, .edit-bar, .edit-undo { animation: none; }
+}
+.edit-wear.is-bytero { background: rgba(248, 113, 113, 0.16); color: #f87171; }

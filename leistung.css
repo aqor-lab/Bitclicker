@@ -1,0 +1,77 @@
+/* =========================================================
+   Bitclicker – Leistung
+   Wird als letztes Stylesheet geladen und überschreibt gezielt.
+   ========================================================= */
+
+/* Weichzeichner (backdrop-filter) muss in jedem Bild neu gerechnet werden, in dem
+   sich dahinter etwas bewegt (Halle, Kabelfluss, Katze …). Er bleibt nur bei großen
+   Fenstern (Pop-ups, Aktionsmenü-Fenster, Shop, Menü, Inventar). Kleine Flächen
+   bekommen stattdessen etwas mehr Deckkraft in derselben Farbwelt. */
+.topbar,
+body.panel-view .topbar,
+.menu-toggle,
+.web-nav,
+.info-bar,
+.patch-card,
+.device-stats,
+.server-stats,
+.disk-chip,
+.wallet.ui-glass,
+.shelf-handle.ui-glass,
+.edit-toggle.ui-glass,
+.edit-tip.ui-glass,
+.edit-undo.ui-glass,
+.ui-glass .dock-btn::after {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.topbar { background: rgba(4, 7, 13, 0.86); }
+body.panel-view .topbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent), color-mix(in srgb, var(--ui-surface-deep), #04070d 35%);
+}
+.info-bar,
+.device-stats,
+.server-stats,
+.disk-chip,
+.edit-toggle.ui-glass,
+.edit-undo.ui-glass {
+  background: var(--lg-sheen), color-mix(in srgb, var(--ui-surface, var(--panel)), #04070d 35%);
+}
+.patch-card { background: var(--lg-sheen), color-mix(in srgb, var(--ui-bar), #04070d 35%); }
+.ui-glass .dock-btn::after,
+.edit-tip.ui-glass { background: color-mix(in srgb, var(--ui-bar), #04070d 35%); }
+
+/* Glas-Regler auf 0: wirklich kein Weichzeichner mehr (blur(0px) wäre trotzdem ein Effekt) */
+body.glass-off .modal-backdrop,
+body.glass-off .menu-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ----- Unsichtbares anhalten -----
+   Animationen laufen sonst auch in geschlossenen Fenstern und in ausgeblendeten
+   Teilen des Hallenbilds weiter. Im SVG zwingt das den Browser, die ganze Grafik
+   in jedem Bild neu zu malen. "paused" behält die Stelle, an der sie stehen.
+   !important: die Kurzform "animation:" setzt den Zustand sonst wieder auf "running". */
+.modal:not(.open),
+.modal:not(.open) *,
+.anim-paused,
+.anim-paused *,
+.anim-paused *::before,
+.anim-paused *::after,
+.modal:not(.open) *::before,
+.modal:not(.open) *::after,
+.garage:not(.is-cellar) .only-cellar *,
+.garage.is-cellar .only-garage *,
+.garage:not(.is-jungle) .only-jungle *,
+.garage.is-jungle .cellar-room *,
+.garage.is-jungle .cellar-louse,
+.garage.is-jungle .cellar-louse *,
+.music-list li:not(.is-current) .music-eq i {
+  animation-play-state: paused !important;
+}
+
+/* Leichte Switch-Kopien im Rack (script.js liteRackMini): Portreihe als eine Zeichenfläche */
+.rack-mini[data-lite] .port-row { position: relative; }
+.rack-mini-ports { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
